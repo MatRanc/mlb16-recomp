@@ -2,17 +2,16 @@
 
 **This is the main plan and todo list.** Work the checklist in order and update it alongside measurements. Detailed frame attribution lives in [`critical-path.md`](critical-path.md); older history is in [`targets-and-backlog.md`](targets-and-backlog.md).
 
-## Current Status (2026-11-17, `build-soa`, Pitch Meter)
+## Current Status (2026-11-28, `build-soa`, Pitch Meter)
 
-After finishing **Item 2** (SPU flat table + coherence holders) and **Item 3** (direct SSBO vertex pulling + per-batch descriptor cache):
+After finishing **Item 2**, **Item 3**, **Item 4 Stage 2** (`0xD080+0xDB58`, `0xF520`, `0x6D68`), SPU dispatch/coherency fast paths, and RSX walker UBO/fingerprint opts (see [`notes/item4-cull-unpack-coherency.md`](notes/item4-cull-unpack-coherency.md)):
 
-| Metric | Nov 6 (`build-depth`) | Nov 17 post-Item 3 (`build-soa`) | Source |
-|---|---:|---:|---|
-| Pitch meter FPS | `~34.5-35.0` fps | **`38.86` (`SOA=0`) -> `40.26` (`SOA=1`)**, up to **`40.68-42.00`** (`item3_perf`, stats off) | `ab_live_item3_critprof` (N=3 paired), `ab_live_item3_perf` |
-| Walker vertex `fetch` | `4.26-7.40` ms | **`1.16-1.53` ms** (Item 2 was `4.20-4.38` ms) | `item3_perf`, `item3_verify` Arm A |
-| Walker drain / wait | `20.55` ms / `~3.2` ms | **`14.56-20.58` ms** drain, **`12.73-18.47` ms** wait (`12.98` ms traced) | `item3_perf`, `item3_critprof`, `item3_hud_trace.pstl` |
-| CPU share (`cycles:u`) | SPU `69%`, main `10.5%`, walker `10.1%` | **SPU `73.30%`**, main `10.46%`, walker `9.25%` | `item3_perf.data` (`210K` samples) |
-| SPU lanes 0-4 (`c690`) | `87-90%` busy | **`88.1-90.7%` busy (`67.3-68.1%` in `c690`)**, `609.1` jobs/frame (`p50 166 us`) | `item3_hud_trace.pstl` (`analyse_walker_wait.py`) |
+| Metric | Nov 6 (`build-depth`) | Nov 17 post-Item 3 (`build-soa`) | Nov 28 (`build-soa`, `exp/item4-c690`) | Source |
+|---|---:|---:|---:|---|
+| Pitch meter FPS (paired A/B, `SCENE_SHOTS=1`) | `~34.5-35.0` fps | `38.86` -> `40.26` (`+1.40` fps) | **`37.43` -> `41.96 ± 0.52` fps (`+4.53 ± 1.30` fps, `std=0.33`)** | `ab_live_final_soa_ab_20261128_141133` (N=4) |
+| Pitch meter FPS (`measure_fast.sh`, `SCENE_SHOTS=0`) | `~35` fps | `40.68-42.00` fps | **`45.12-45.47` fps** (`0` frozen s) | `ab_live_perf_v2`, `ab_live_perf_v3_db58` |
+| Walker `bind` / `pipe` | — | `0.44` / `3.32` ms | **`0.21` ms (`-52%`) / `2.78` ms (`-16%`)** | `ab_live_perf_v3_db58` |
+| Live shadow verification (`SOA=2`) | — | `20.1M` (`0x7998/8160`) | **`15.44M` checks, `mismatch=0`** (`d080 100%`, `f520 100%`, `6d68 99.94%`) | `ab_live_shadow_final_20261128_140724` |
 
 **Takeaway:** Item 3 cut walker vertex fetch (`-3 ms`) and shrunk the RSX walker behind SPU+PPU production (`wait > walker`). Nearly three quarters of all CPU cycles (`73.30%`) are now in SPU worker threads (`spurs pm`), so accelerating `c690` + SPU dispatch/runtime is the primary unlock before multi-threaded walker split or main-thread optimization can translate into large FPS gains.
 
@@ -33,17 +32,18 @@ After finishing **Item 2** (SPU flat table + coherence holders) and **Item 3** (
   - Replaced 15-op software `cflts` bit-twiddling with 4-op hardware `_mm_cvttps_epi32` / `_mm256_cvttps_epi32` in `out_cflts256_142`, `native_cflts256` (`0x7C18`), and constant `127 <= i8 <= 173` `spu_cflts` (`spu_helpers.h`): `0` diffs across all `2^32` float32 inputs (IEEE + FTZ), `spu_float_exact` pass (`1/1`), `0x8160` native `0.31-0.41 us`.
   - Captured 4 real pitch-meter corpus samples each for all 17 hot `c690` functions (`recomp-work/captures/c690_fn_corpus/`) and added `--fn` dirty-page harness in `test_native_soa.c`.
 
+- [x] **Item 4 (Stage 2: Cull + RLE + Unpack), SPU Runtime & RSX Walker Fast Paths** (`ps3recomp-soa`, `exp/item4-c690`, 2026-11-28, [`notes/item4-cull-unpack-coherency.md`](notes/item4-cull-unpack-coherency.md)):
+  - Added AVX2 native `0xD080+0xDB58` cull + vertex compaction (`2.71-2.88x` approx, `0` fallbacks), `0xF520` RLE (`3.26-7.16x`), and `0x6D68` 256-bit vertex unpack (`1.43x` approx, `99.94%` hit): `0` diffs across all 3 float twins and `15,437,824` live shadow checks (`mismatch=0`).
+  - Added `spu_lifted_lookup_fast()`, inline PM fast path, `spu_drain_call` fast return, O(1) `s_coh_slots[256]` + lock-free `GETLLAR` re-reservation fast path (`spu_coherency.c`), zero-staging VS/PS UBO copies (`bind -52%`), and 64-bit pipeline fingerprint hashing (`pipe -16%`).
+  - Live paired A/B (`ab_live_final_soa_ab`, N=4, `SCENE_SHOTS=1`): `37.43 -> 41.96 ± 0.52 fps` (`+4.53 ± 1.30 fps`, `std=0.33`, `0` frozen seconds over `248 s`, 43-frame visual sheet clean); `measure_fast.sh` up to `45.47 fps`.
+
 ## Next Up (Prioritized Todo)
 
 - [ ] **Item 1 — Half-rate shadows behind a key** *(partner track)*:
   Gate shadow-caster frame skipping (`0x853C6C`) cleanly behind a runtime key, check image quality and frame pacing at full resolution, and measure the 512 reflection target the same way.
-- [ ] **Item 4 — Finish native AVX2 kernels for remaining hot `c690` functions (`exp/item4-c690`):**
-  Gate every kernel on offline corpus (`0` LS/GPR mismatches across base/ftz/approx, **`>=2x`** speedup or skip), live `PS3RECOMP_C690_SOA=2` (`0` mismatches), paired `ab_live.sh` (`MLB16_BUILD=build-soa`, `C690_STATS=0`), and clean visuals:
-  - **`0xD080` / `0xD2B8` / `0xD4A8`** (`7.41%` total CPU: `5.28%` + `2.13%`; currently `8.8-12.1 us` for `0xD080/0xD2B8`, `4.5-6.0 us` for `0xD4A8` offline): screen-space cull/occlusion subtree — top single-call target.
-  - **`0xAF98` / `0xB268` / `0xA798` / `0xB830`** (`4.63%` perf / `15.1%` exclusive `[c690-stats]`; `op 0x21` is `29.7%` of `c690`): test directly via `CMD21` (`n21/p*_in.bin`, currently `13.96-15.86 us` per `0x21` cmd) + `c690_fn_corpus`.
-  - **`0x6D68`** (`3.37%` perf, `1.50-1.70 us` offline): benchmark de-pipelined unaligned 256-bit AVX2 unpack against the `>=2x` bar (skip if `<2x`).
-  - **`0xF520` (`1.80%` perf) & `0xE750` (`1.47%` perf)**: wire runtime `<0x3000` helper support for `0xE750` in `test_native_soa`, test both against `>=2x` gate.
-  - Visual-check one X11 HUD screenshot on `build-soa`, and promote `PS3RECOMP_C690_SOA=1` to default once Item 4 lands.
+- [ ] **Item 4 — Remaining hot `c690` kernels (`exp/item4-c690`):**
+  - **`0xAF98` / `0xB268` / `0xA798` / `0xB830`** (`4.63%` perf / `15.1%` exclusive `[c690-stats]`; `op 0x21` is `29.7%` of `c690`): test directly via `CMD21` (`n21/p*_in.bin`) + `c690_fn_corpus`.
+  - **`0xE750`** (`1.47%` perf): wire runtime `<0x3000` helper support in `test_native_soa` and benchmark.
 - [ ] **Item 5 — Re-evaluate / Repair Walker Split (`PS3RECOMP_WALKER_MT`, `exp/item5-walker-split`):**
   Re-run critical-path trace + `replay_rsx_engine` (`walker_replay_fixed`, `mcap`, `mound/m2_cap`) once Item 4 lowers SPU stalls. Prior MT attempts failed on sync barriers (`eng_zdepth_snapshot`, `eng_cube_collect`, immediate draws); now that Item 3 removed compute unpack/staging copies, check whether removing worker barriers lets MT cut walker drain (`14.6-18.8 -> <10 ms`) without worker-backlog stalls.
 - [ ] **Major Next Levers Beyond Item 4 (SPU runtime & PPU main):**
