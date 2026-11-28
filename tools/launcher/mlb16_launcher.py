@@ -36,7 +36,7 @@ DEFAULT_PATHS = {
     # decrypted EBOOT made from YOUR copy of the game (never shipped)
     "eboot": str(REPO.parent / "EBOOT.elf"),
     # build directory inside work_dir that contains the executable
-    "build_dir": "build-depth",
+    "build_dir": "build-soa",
     # executable name without extension; ".exe" is added on Windows
     "exe_name": "MyGameRecomp",
 }
@@ -69,7 +69,13 @@ TOGGLES = [
     ("vk_pass_keep", True, "Performance", "Keep render pass open", "PS3RECOMP_VK_PASS_KEEP", "bool"),
     ("wcb_prefetch", True, "Performance", "WCB prefetch", "PS3RECOMP_RSX_WCB_PREFETCH", "bool"),
     ("wcb_stream", True, "Performance", "WCB stream", "PS3RECOMP_RSX_WCB_STREAM", "bool"),
-    ("pin", True, "Performance", "Thread affinity pinning (physical core / CCX isolation)", "PS3RECOMP_PIN", "bool"),
+    ("eng_texcache", True, "Performance", "4096 texture cache (outfield/stadium cuts)", "PS3RECOMP_ENG_TEXCACHE", "bool"),
+    ("eng_target_bloom", True, "Performance", "Target address bloom filter", "PS3RECOMP_ENG_TARGET_BLOOM", "bool"),
+    ("eng_texmemo_local", True, "Performance", "Local VRAM texture bind memo", "PS3RECOMP_ENG_TEXMEMO_LOCAL", "bool"),
+    ("vk_view_memo", True, "Performance", "O(1) Vulkan surface view memo", "PS3RECOMP_VK_VIEW_MEMO", "bool"),
+    ("vk_batch_creates", True, "Performance", "Batch Vulkan create/cube copies into draw batch", "PS3RECOMP_VK_BATCH_CREATES", "bool"),
+    ("pipe_async", False, "Performance", "Async pipeline skip (OFF: causes dark lighting)", "PS3RECOMP_PIPE_ASYNC", "bool"),
+    ("pin", False, "Performance", "Thread affinity pinning (physical core / CCX isolation)", "PS3RECOMP_PIN", "bool"),
     # SPU
     ("spu_mfc_cache", True, "SPU", "MFC lookup cache", "SPU_MFC_LOOKUP_CACHE", "bool"),
     ("spu_ftz", True, "SPU", "SPU flush-to-zero twin", "PS3RECOMP_SPU_FTZ", "bool"),
@@ -89,13 +95,18 @@ TOGGLES = [
     ("prepare_flip_ret", True, "Library", "PrepareFlip returns buffer id", "PS3RECOMP_PREPARE_FLIP_RET", "bool"),
     ("gcm_handler_thread", True, "Library", "GCM handler thread", "GCM_HANDLER_THREAD", "bool"),
     ("gcm_flipcb_ontick", True, "Library", "GCM flip callback on tick", "GCM_FLIPCB_ONTICK", "bool"),
-    # Visual fixes
+    # Visual fixes & enhancements
+    ("res_scale", "150", "Visual", "Internal resolution % (100=720p, 150=1080p, 200=1440p, 300=4K)", "PS3RECOMP_RES_SCALE", "choice:100,150,200,300"),
+    ("eng_aniso", "16", "Visual", "Anisotropic filtering (0 off / 1 guest / 4 / 8 / 16x)", "PS3RECOMP_ENG_ANISO", "choice:0,1,4,8,16"),
+    ("vk_sharp", "65", "Visual", "FidelityFX CAS sharpening % (0 off .. 100)", "PS3RECOMP_VK_SHARP", "choice:0,35,50,65,80,100"),
+    ("no_subpix_cull", "1", "Visual", "Face/eye pin-hole fix (0=720p, 1=2x grid, 2=off/4K)", "PS3RECOMP_C690_NO_SUBPIXEL_CULL", "choice:0,1,2"),
     ("crowd_fix", True, "Visual", "Crowd sub-draw state fix", "PS3RECOMP_CROWD_FIX", "bool"),
     ("swz_rt", True, "Visual", "Swizzled render targets (tiled wipes)", "PS3RECOMP_ENG_SWZ_RT", "bool"),
     ("depth_bias", True, "Visual", "Guest polygon offset (shadow acne)", "PS3RECOMP_VK_DEPTH_BIAS", "bool"),
     ("fp_txd", True, "Visual", "TXD/DDX/DDY shader translate (jerseys)", "PS3RECOMP_FP_TXD", "bool"),
     ("dof_patch", True, "Visual", "Depth of field patch", "PS3RECOMP_DOF_PATCH", "bool"),
     # Diagnostics (cost frame time when on)
+    ("hitch_diag", "0", "Diagnostics", "Hitch flight recorder ms (0 off / 50 / 100)", "PS3RECOMP_HITCH_DIAG", "choice:0,50,100"),
     ("c690_stats", False, "Diagnostics", "c690 stats (costs ~2 fps)", "PS3RECOMP_C690_STATS", "bool"),
     ("walker_prof", True, "Diagnostics", "Walker profile lines", "PS3RECOMP_WALKER_PROF", "bool"),
     ("present_stats", True, "Diagnostics", "Present stats", "PS3RECOMP_VK_PRESENT_STATS", "bool"),
