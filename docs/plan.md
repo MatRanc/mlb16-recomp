@@ -9,9 +9,10 @@ After finishing **Item 2**, **Item 3**, **Item 4 Stage 2** (`0xD080+0xDB58`, `0x
 | Metric | Nov 6 (`build-depth`) | Nov 17 post-Item 3 (`build-soa`) | Nov 28 (`build-soa`, `exp/item4-c690`) | Source |
 |---|---:|---:|---:|---|
 | Pitch meter FPS (paired A/B, `SCENE_SHOTS=1`) | `~34.5-35.0` fps | `38.86` -> `40.26` (`+1.40` fps) | **`37.43` -> `41.96 ± 0.52` fps (`+4.53 ± 1.30` fps, `std=0.33`)** | `ab_live_final_soa_ab_20261128_141133` (N=4) |
-| Pitch meter FPS (`measure_fast.sh`, `SCENE_SHOTS=0`) | `~35` fps | `40.68-42.00` fps | **`45.12-45.47` fps** (`0` frozen s) | `ab_live_perf_v2`, `ab_live_perf_v3_db58` |
-| Walker `bind` / `pipe` | — | `0.44` / `3.32` ms | **`0.21` ms (`-52%`) / `2.78` ms (`-16%`)** | `ab_live_perf_v3_db58` |
-| Intro video pacing (`t=15-30s`, HUD CSV) | — | bimodal `13.0 / 20.7` ms | **unimodal `15.4-18.0` ms (`std=1.00-1.23` ms)** | `bip_pace_and_bip`, `bip_nocachesave` |
+| Pitch meter FPS (`measure_fast.sh`, `SCENE_SHOTS=0`) | `~35` fps | `40.68-42.00` fps | **`44.95-45.47` fps** (`0` frozen s) | `ab_live_perf_v2`, `ab_live_fast_20261128_172851` |
+| Active play / ball-in-play (75 s, `ball_in_play.sh`) | — | `27.87` fps (`p99 261.9` ms) | **`36.43` fps (`+30.7%`), `p99 50.5` ms (`-80.7%`), `>=100ms 36->10`** | `bip_bip_20261128_173244` |
+| Walker `bind` / `pipe_p95` / `tex_p95` (play) | — | `0.44` / `15.73` / `116.9` ms | **`0.21` (`-52%`) / `11.03` (`-30%`) / `59.2` ms (`-49%`)** | `ab_live_perf_v3_db58`, `bip_bip_20261128_173244` |
+| Intro video pacing (`t=12-32s`) | — | bimodal `13.0 / 20.7` ms | **unimodal `16.5-16.8` ms (`60.9` fps)** | `bip_bip_20261128_173244` |
 | Live shadow verification (`SOA=2`) | — | `20.1M` (`0x7998/8160`) | **`15.44M` checks, `mismatch=0`** (`d080 100%`, `f520 100%`, `6d68 99.94%`) | `ab_live_shadow_final_20261128_140724` |
 
 **Takeaway:** Item 3 cut walker vertex fetch (`-3 ms`) and shrunk the RSX walker behind SPU+PPU production (`wait > walker`). Nearly three quarters of all CPU cycles (`73.30%`) are now in SPU worker threads (`spurs pm`), so accelerating `c690` + SPU dispatch/runtime is the primary unlock before multi-threaded walker split or main-thread optimization can translate into large FPS gains.
@@ -43,12 +44,23 @@ After finishing **Item 2**, **Item 3**, **Item 4 Stage 2** (`0xD080+0xDB58`, `0x
   - Added closed-loop middle-middle fastball pitcher (`tools/ab/pitch_play.py` + `tools/ab/ball_in_play.sh`) to put balls in play and capture active-play hitches (`hitches.pstl`, `>=60 ms`).
   - Eliminated `409-3,561 ms` mid-play freezes (`6.3 s` total in 75 s of play) caused by `vk_pipe_cache_tick()` calling `vk_pipe_cache_save()` (8.2 MB NVIDIA cache write) synchronously on the RSX walker thread every 2 s (`>50 ms` spikes `-34%`: `176 -> 117`).
 
+- [x] **Active-Play RSX Walker Overhaul & `v0.20.0` Backports** (`ps3recomp-soa` `exp/item4-c690` + `mlb16-recomp` `main`, 2026-11-28):
+  - Backported upstream `v0.20.0` `#782` (`SET_BLEND_COLOR` + constant blend factors) and `#822` (Windows `lwmutex` FIFO fairness).
+  - Enabled `ENG_TEXCACHE=1` (4096 cache), `ENG_TARGET_BLOOM=1`, `ENG_TEXMEMO_LOCAL=1`, `VK_VIEW_MEMO=1`, `VK_BATCH_CREATES=1`, and `ENG_ANISO=1` in `game_env.sh`; raised `ENG_MAX_SURFACES` `64 -> 256` and `ENG_MAX_ZDEPTHS` `64 -> 128` (zero stuck evictions).
+  - Batched `vk_cube_rt_copy()` into the open Vulkan draw batch, added O(1) surface/depth lookup tables, removed per-asset VRAM offsets/sizes from `eng_pipe_hash_texture_state()`, added `vp_wgen`, and resolved `eng_guest_programs()` once per draw: active play `27.87 -> 36.43 fps` (**`+30.7%`**), `p99 261.9 -> 50.5 ms` (**`-80.7%`**).
+
 ## Next Up (Prioritized Todo)
 
+- [ ] **Visual Quality & Presentation Roadmap ("More FPS, More Sexy"):**
+  Baseline target: match/exceed the RPCS3 1080p + 300% sharpness screenshots in `MatRanc/mlb16-revival-server` (`pitching-kc.jpg`, `replay-detroit.jpg`, `replay-toronto.jpg`), then push closer to PS4-era visual crispness:
+  1. **Internal resolution scaling (1080p / 1440p / 4K)** in `rsx_draw_engine` + `rsx_vulkan_backend` (scale color/depth targets, viewports, scissors, and `WPOS` grid; keep 2D/UI/shadow targets clean).
+  2. **16x Anisotropic Filtering + FidelityFX CAS / RCAS sharpening pass** on the final present blit (directly closes the RPCS3 300% sharpness gap).
+  3. **Player LOD & Shadow/Lighting upgrades:** locate EBOOT LOD distance bias / crowd shader lighting parameters in Ghidra to force highest-detail player meshes + crisper shadow cascades and check crowd shirt brightness/coloration vs RPCS3.
+  4. **Frame Generation (DLSS FrameGen / FSR 3 / Lossless Scaling compatible pacing):** expose clean Vulkan present pacing + motion-vector / optical-flow hook (or immediate NVIDIA Streamline / FSR3 swapchain path once native frames stabilize at 45–60 fps).
 - [ ] **Item 1 — Half-rate shadows behind a key** *(partner track)*:
   Gate shadow-caster frame skipping (`0x853C6C`) cleanly behind a runtime key, check image quality and frame pacing at full resolution, and measure the 512 reflection target the same way.
 - [ ] **Item 4 — Remaining hot `c690` kernels (`exp/item4-c690`):**
-  - **`0xAF98` / `0xB268` / `0xA798` / `0xB830`** (`4.63%` perf / `15.1%` exclusive `[c690-stats]`; `op 0x21` is `29.7%` of `c690`): test directly via `CMD21` (`n21/p*_in.bin`) + `c690_fn_corpus`.
+  - *Note (2026-11-28):* fused loop kernels for `0xA798/AF98/B268/B488/B830/B958` verified 100% bit-exact (`27.1M` live shadow checks, `0` mismatches) but measured net-neutral (`1.52` iters/call avg) and were reverted; next SPU wins need wider whole-command (`op 0x21`) fusion rather than single-block wrappers.
   - **`0xE750`** (`1.47%` perf): wire runtime `<0x3000` helper support in `test_native_soa` and benchmark.
 - [ ] **Item 5 — Re-evaluate / Repair Walker Split (`PS3RECOMP_WALKER_MT`, `exp/item5-walker-split`):**
   Re-run critical-path trace + `replay_rsx_engine` (`walker_replay_fixed`, `mcap`, `mound/m2_cap`) once Item 4 lowers SPU stalls. Prior MT attempts failed on sync barriers (`eng_zdepth_snapshot`, `eng_cube_collect`, immediate draws); now that Item 3 removed compute unpack/staging copies, check whether removing worker barriers lets MT cut walker drain (`14.6-18.8 -> <10 ms`) without worker-backlog stalls.

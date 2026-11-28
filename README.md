@@ -16,7 +16,7 @@ committed.
 |---|---|
 | Platforms | Linux (Vulkan) and Windows (Vulkan, clang-cl; see [docs/WINDOWS.md](docs/WINDOWS.md)) |
 | Playable | Boots, menus work, an exhibition game loads and plays |
-| Speed (Ryzen 5 2600X + RTX 3060 Ti) | ~45 fps at the pitch meter with even frame pacing (`std 0.33 fps` in paired A/B, `+4.53 fps` from native SPU kernels); smooth unimodal 60 fps intro video; ~27-29 fps in the heavy mound visit. RPCS3 on the same PC: 46-48 at the meter |
+| Speed (Ryzen 5 2600X + RTX 3060 Ti) | ~45 fps at the pitch meter with even frame pacing (`std 0.33 fps` in paired A/B, `+4.53 fps` from native SPU kernels); **~36.4 fps** active play / ball-in-play (`+30.7%` vs 27.9 fps baseline, `p99 261.9 -> 50.5 ms`); smooth unimodal 60 fps intro video (`p10..p90 16.5..16.8 ms`). RPCS3 on the same PC: 46-48 at the meter |
 | Known visual issues | eye holes in close-up faces, a pants texture-filtering bug, a tiled pattern entering a mound visit, a rare black flash |
 | First play of a scene | can stutter once while its shaders compile; they are cached on disk after that (mid-play pipeline cache saves no longer stall the render thread) |
 

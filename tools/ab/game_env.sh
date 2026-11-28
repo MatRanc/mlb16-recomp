@@ -147,3 +147,13 @@ export PS3RECOMP_VK_VTX_PRE="${PS3RECOMP_VK_VTX_PRE:-1}"
 export PS3RECOMP_VK_DRAW_STATE="${PS3RECOMP_VK_DRAW_STATE:-1}"
 export PS3RECOMP_RSX_WCB_PREFETCH="${PS3RECOMP_RSX_WCB_PREFETCH:-1}"
 export PS3RECOMP_RSX_WCB_STREAM="${PS3RECOMP_RSX_WCB_STREAM:-1}"
+# Crowded/ball-in-play texture cache & create batching (2026-11-28): raise cache
+# 1024 -> 4096 + target bloom + local bind memo + O(1) view memo + batch create
+# barriers into open draw batch (fixes 122-672 ms tex thrash/stall spikes when
+# camera cuts to outfield/stadium); enable guest anisotropic filtering (2x-8x).
+export PS3RECOMP_ENG_TEXCACHE="${PS3RECOMP_ENG_TEXCACHE:-1}"
+export PS3RECOMP_ENG_TARGET_BLOOM="${PS3RECOMP_ENG_TARGET_BLOOM:-1}"
+export PS3RECOMP_ENG_TEXMEMO_LOCAL="${PS3RECOMP_ENG_TEXMEMO_LOCAL:-1}"
+export PS3RECOMP_VK_VIEW_MEMO="${PS3RECOMP_VK_VIEW_MEMO:-1}"
+export PS3RECOMP_VK_BATCH_CREATES="${PS3RECOMP_VK_BATCH_CREATES:-1}"
+export PS3RECOMP_ENG_ANISO="${PS3RECOMP_ENG_ANISO:-1}"
