@@ -10,7 +10,8 @@ After finishing **Item 2**, **Item 3**, **Item 4 Stage 2** (`0xD080+0xDB58`, `0x
 |---|---:|---:|---:|---|
 | Pitch meter FPS (paired A/B, `SCENE_SHOTS=1`) | `~34.5-35.0` fps | `38.86` -> `40.26` (`+1.40` fps) | **`37.43` -> `41.96 ± 0.52` fps (`+4.53 ± 1.30` fps, `std=0.33`)** | `ab_live_final_soa_ab_20261128_141133` (N=4) |
 | Pitch meter FPS (`measure_fast.sh`, `SCENE_SHOTS=0`) | `~35` fps | `40.68-42.00` fps | **`44.95-45.47` fps** (`0` frozen s) | `ab_live_perf_v2`, `ab_live_fast_20261128_172851` |
-| Active play / ball-in-play (75 s, `ball_in_play.sh`) | — | `27.87` fps (`p99 261.9` ms) | **`36.43` fps (`+30.7%`), `p99 50.5` ms (`-80.7%`), `>=100ms 36->10`** | `bip_bip_20261128_173244` |
+| Active play / ball-in-play (75 s, 720p) | — | `27.87` fps (`p99 261.9` ms) | **`36.39` fps (`+30.7%`), `p95 46.3` / `p99 52.0` ms, `>=50ms: 49`** | `bip_bip_20261128_173244` |
+| Active play / ball-in-play (75 s, **1080p + 16× AF + CAS + GPU `depth_as_color`**) | — | — | **`34.76` fps, `p95 37.05` ms (`-20%`), `p99 48.56` ms, `>=50ms: 24` (`-51%`)** | `bip_1080p_dac_20261128_183103` |
 | Walker `bind` / `pipe_p95` / `tex_p95` (play) | — | `0.44` / `15.73` / `116.9` ms | **`0.21` (`-52%`) / `11.03` (`-30%`) / `59.2` ms (`-49%`)** | `ab_live_perf_v3_db58`, `bip_bip_20261128_173244` |
 | Intro video pacing (`t=12-32s`) | — | bimodal `13.0 / 20.7` ms | **unimodal `16.5-16.8` ms (`60.9` fps)** | `bip_bip_20261128_173244` |
 | Live shadow verification (`SOA=2`) | — | `20.1M` (`0x7998/8160`) | **`15.44M` checks, `mismatch=0`** (`d080 100%`, `f520 100%`, `6d68 99.94%`) | `ab_live_shadow_final_20261128_140724` |
@@ -49,14 +50,20 @@ After finishing **Item 2**, **Item 3**, **Item 4 Stage 2** (`0xD080+0xDB58`, `0x
   - Enabled `ENG_TEXCACHE=1` (4096 cache), `ENG_TARGET_BLOOM=1`, `ENG_TEXMEMO_LOCAL=1`, `VK_VIEW_MEMO=1`, `VK_BATCH_CREATES=1`, and `ENG_ANISO=1` in `game_env.sh`; raised `ENG_MAX_SURFACES` `64 -> 256` and `ENG_MAX_ZDEPTHS` `64 -> 128` (zero stuck evictions).
   - Batched `vk_cube_rt_copy()` into the open Vulkan draw batch, added O(1) surface/depth lookup tables, removed per-asset VRAM offsets/sizes from `eng_pipe_hash_texture_state()`, added `vp_wgen`, and resolved `eng_guest_programs()` once per draw: active play `27.87 -> 36.43 fps` (**`+30.7%`**), `p99 261.9 -> 50.5 ms` (**`-80.7%`**).
 
+- [x] **1080p+ Resolution Scaling, 16× AF, FidelityFX CAS, GPU `depth_as_color`, Eye/Ear Pin-Hole Fix & Hitch Flight Recorder** (`ps3recomp-soa` `exp/item4-c690` + `mlb16-recomp` `main`, 2026-11-28):
+  - Added `PS3RECOMP_RES_SCALE` (default `150` = 1080p, `200` = 1440p, `300` = 4K) + smooth `rsx_fp_apply_wpos_scale()`, `PS3RECOMP_ENG_ANISO=16` forced 16× AF, and `PS3RECOMP_VK_SHARP=65` AMD FidelityFX CAS sharpening on present.
+  - Implemented Vulkan GPU `vk_eng_depth_as_color` (batched `D32_SFLOAT -> A8R8G8B8 / DEPTH16` pass), eliminating `15-29 ms` depth readback stalls and fixing 1080p cinematic DOF alignment.
+  - Added `PS3RECOMP_C690_NO_SUBPIXEL_CULL=1` (2× half-pixel cull grid in AVX2 `0xD080`, 0 extra SIMD instructions), eliminating eye/ear/cap pin-holes cleanly without occluder artifacts or full-cull-bypass FPS loss.
+  - Added `PS3RECOMP_HITCH_DIAG=<ms>` zero-overhead-when-smooth per-frame hitch flight recorder in `rsx_draw_engine.c`.
+  - Measured 75 s active play at 1080p (`bip_1080p_dac_20261128_183103`): `34.76 fps`, `p95 37.05 ms` (`-20%` vs 720p), `p99 48.56 ms`, `>=50 ms` hitches cut 51% (`49 -> 24`); visuals verified spotless.
+
 ## Next Up (Prioritized Todo)
 
-- [ ] **Visual Quality & Presentation Roadmap ("More FPS, More Sexy"):**
-  Baseline target: match/exceed the RPCS3 1080p + 300% sharpness screenshots in `MatRanc/mlb16-revival-server` (`pitching-kc.jpg`, `replay-detroit.jpg`, `replay-toronto.jpg`), then push closer to PS4-era visual crispness:
-  1. **Internal resolution scaling (1080p / 1440p / 4K)** in `rsx_draw_engine` + `rsx_vulkan_backend` (scale color/depth targets, viewports, scissors, and `WPOS` grid; keep 2D/UI/shadow targets clean).
-  2. **16x Anisotropic Filtering + FidelityFX CAS / RCAS sharpening pass** on the final present blit (directly closes the RPCS3 300% sharpness gap).
-  3. **Player LOD & Shadow/Lighting upgrades:** locate EBOOT LOD distance bias / crowd shader lighting parameters in Ghidra to force highest-detail player meshes + crisper shadow cascades and check crowd shirt brightness/coloration vs RPCS3.
-  4. **Frame Generation (DLSS FrameGen / FSR 3 / Lossless Scaling compatible pacing):** expose clean Vulkan present pacing + motion-vector / optical-flow hook (or immediate NVIDIA Streamline / FSR3 swapchain path once native frames stabilize at 45–60 fps).
+- [ ] **Visual Quality & Presentation Roadmap ("More FPS, More Sexy" — Phase 2):**
+  *(1080p/1440p/4K resolution scaling, 16× AF, FidelityFX CAS, GPU `depth_as_color`, and eye/ear pin-hole fix are now DONE and default ON!)*
+  1. **Player LOD & Shadow/Lighting upgrades (Ghidra):** locate EBOOT LOD distance bias / shadow cascade resolution / crowd lighting parameters in Ghidra to force highest-detail player meshes + crisper shadows and check crowd coloration vs RPCS3/PS4.
+  2. **Frame Generation (DLSS FrameGen / FSR 3 / Lossless Scaling compatible pacing):** expose clean Vulkan present pacing + motion-vector / optical-flow hook (or NVIDIA Streamline / FSR3 swapchain path once native frames stabilize at 45–60 fps).
+  3. **Promote `exp/item4-c690` -> `mlb16-windows-linux-stable`** once Windows friend verifies build + gameplay on `exp/item4-c690`.
 - [ ] **Item 1 — Half-rate shadows behind a key** *(partner track)*:
   Gate shadow-caster frame skipping (`0x853C6C`) cleanly behind a runtime key, check image quality and frame pacing at full resolution, and measure the 512 reflection target the same way.
 - [ ] **Item 4 — Remaining hot `c690` kernels (`exp/item4-c690`):**

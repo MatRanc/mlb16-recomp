@@ -16,9 +16,9 @@ committed.
 |---|---|
 | Platforms | Linux (Vulkan) and Windows (Vulkan, clang-cl; see [docs/WINDOWS.md](docs/WINDOWS.md)) |
 | Playable | Boots, menus work, an exhibition game loads and plays |
-| Speed (Ryzen 5 2600X + RTX 3060 Ti) | ~45 fps at the pitch meter with even frame pacing (`std 0.33 fps` in paired A/B, `+4.53 fps` from native SPU kernels); **~36.4 fps** active play / ball-in-play (`+30.7%` vs 27.9 fps baseline, `p99 261.9 -> 50.5 ms`); smooth unimodal 60 fps intro video (`p10..p90 16.5..16.8 ms`). RPCS3 on the same PC: 46-48 at the meter |
-| Known visual issues | eye holes in close-up faces, a pants texture-filtering bug, a tiled pattern entering a mound visit, a rare black flash |
-| First play of a scene | can stutter once while its shaders compile; they are cached on disk after that (mid-play pipeline cache saves no longer stall the render thread) |
+| Speed (Ryzen 5 2600X + RTX 3060 Ti) | **1080p + 16× AF + FidelityFX CAS** default (`PS3RECOMP_RES_SCALE=150`, scalable up to 4K): **~34.8 fps** active play / ball-in-play (`p95 37.1 ms`, `p99 48.6 ms`, `>=50ms` hitches cut 51%: `49 -> 24` vs 720p); **~36.4 fps** at 720p (`+30.7%` vs 27.9 fps baseline, `p99 261.9 -> 50.5 ms`); ~45 fps at the pitch meter (`std 0.33 fps`); smooth unimodal 60 fps intro video (`p10..p90 16.5..16.8 ms`). RPCS3 on the same PC: 46-48 at the meter |
+| Known visual issues | a pants texture-filtering bug, a tiled pattern entering a mound visit, a rare black flash *(close-up eye/ear/cap pin-holes fixed by the 2× sub-pixel cull grid `PS3RECOMP_C690_NO_SUBPIXEL_CULL=1`; 1080p DOF alignment fixed by GPU `vk_eng_depth_as_color`)* |
+| First play of a scene | can stutter once while its shaders compile; they are cached on disk after that (mid-play pipeline cache saves no longer stall the render thread; set `PS3RECOMP_HITCH_DIAG=50` for zero-overhead-when-smooth per-hitch profiling) |
 
 The day-by-day log is [docs/progress.md](docs/progress.md); where the frame time goes is
 [docs/critical-path.md](docs/critical-path.md); the plan is [docs/plan.md](docs/plan.md).

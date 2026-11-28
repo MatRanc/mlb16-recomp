@@ -156,4 +156,17 @@ export PS3RECOMP_ENG_TARGET_BLOOM="${PS3RECOMP_ENG_TARGET_BLOOM:-1}"
 export PS3RECOMP_ENG_TEXMEMO_LOCAL="${PS3RECOMP_ENG_TEXMEMO_LOCAL:-1}"
 export PS3RECOMP_VK_VIEW_MEMO="${PS3RECOMP_VK_VIEW_MEMO:-1}"
 export PS3RECOMP_VK_BATCH_CREATES="${PS3RECOMP_VK_BATCH_CREATES:-1}"
-export PS3RECOMP_ENG_ANISO="${PS3RECOMP_ENG_ANISO:-1}"
+# 1080p visual overhaul + eye/ear pin-hole fix (2026-11-28):
+#   PS3RECOMP_RES_SCALE=150             1920x1080 internal resolution (200=1440p, 300=4K, 100=720p)
+#   PS3RECOMP_ENG_ANISO=16              16x forced anisotropic filtering on linear samplers
+#   PS3RECOMP_VK_SHARP=65               AMD FidelityFX CAS sharpening (0=off, 1..100)
+#   PS3RECOMP_C690_NO_SUBPIXEL_CULL=1   2x (1440p) half-pixel cull grid in 0xD080: fixes eye/ear/cap
+#                                       pin-holes at 0 extra SIMD instructions while keeping frustum/backface cull
+#   PS3RECOMP_HITCH_DIAG=0              set to e.g. 50 to log per-frame breakdown for every >=50 ms hitch
+# Paired with GPU vk_eng_depth_as_color (always-on in Vulkan): 1080p active play measured
+# 34.76 fps, p95 37.05 ms (-20% vs 720p), p99 48.56 ms, >=50ms hitches 49 -> 24 (-51%).
+export PS3RECOMP_ENG_ANISO="${PS3RECOMP_ENG_ANISO:-16}"
+export PS3RECOMP_RES_SCALE="${PS3RECOMP_RES_SCALE:-150}"
+export PS3RECOMP_VK_SHARP="${PS3RECOMP_VK_SHARP:-65}"
+export PS3RECOMP_C690_NO_SUBPIXEL_CULL="${PS3RECOMP_C690_NO_SUBPIXEL_CULL:-1}"
+export PS3RECOMP_HITCH_DIAG="${PS3RECOMP_HITCH_DIAG:-0}"
