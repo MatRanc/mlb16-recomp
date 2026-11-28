@@ -1,5 +1,13 @@
 # Progress log
 
+## 2026-11-28: Item 4 cull/RLE/unpack kernels, SPU coherency/dispatch, RSX walker opts, intro pacing & ball-in-play freeze fix (`exp/item4-c690`)
+
+- **SPU dispatch, drain & coherency (`ps3recomp-soa` `05453602`):** fixed `spu_lifted_lookup_fast()` so `resident_code[0]` (`c690`) hits the flat table, added inline `SPURS_PM_SELECT_WORKLOAD_LS` and `spu_drain_call()` fast return, replaced the `spu_coherency.c` linked-list walk with an O(1) flat `s_coh_slots[256]` array, added lock-free `GETLLAR` re-reservation Fast Path B, and deferred `clock_gettime()` in `spu_lockline_lock()` past brief spins. Verified `17/17` CTests (`spu_lockline_wait`, `lock_line`, etc.).
+- **Item 4 AVX2 `c690` kernels (`ps3recomp-soa` `5e15a113`):** implemented native `0x0D080+0xDB58` 8-wide AVX2 cull + `r9 > 0` vertex compaction (`2.71-2.88x` approx, `0` fallbacks), `0x0F520` RLE expander (`3.26-7.16x`), and `0x06D68` 256-bit AVX2 vertex unpacker (`1.43x`, `99.94%` hit). Passed all 3 float twins (`base`/`ftz`/`approx`, `0` LS/GPR/PC diffs) and **`15,437,824` live shadow checks (`PS3RECOMP_C690_SOA=2`) with `mismatch=0`**.
+- **RSX walker hot paths (`ps3recomp-soa` `f3af035b`):** zero-staging VS/PS UBO direct copy (`bind -52%`: `0.44 -> 0.21 ms/frame`) and 64-bit word hashing in `eng_pipe_fingerprint` / `eng_pipe_hash_texture_state` (`pipe -16%`: `3.32 -> 2.78 ms/frame`).
+- **Live pitch-meter A/B (`ab_live_final_soa_ab_20261128_141133`, N=4, `SCENE_SHOTS=1`):** `37.43 -> 41.96 ± 0.52 fps` (**`+4.53 ± 1.30 fps`**, `std=0.33`, `0` frozen seconds over `248 s`, 43-frame visual sheet clean). `measure_fast.sh` (`SCENE_SHOTS=0`): `45.12-45.47 fps`. Details: [`notes/item4-cull-unpack-coherency.md`](notes/item4-cull-unpack-coherency.md).
+- **Intro video bimodal pacing & mid-play cache-save freeze (`ps3recomp-soa` `5f0946b7`, `mlb16-recomp` `7d5ca6f`):** fixed the 4:1 asymmetric EWMA bias in `vk_pace_frame_due()` with symmetric `alpha=16` + 4-frame streak gate + PLL phase bleed (`slack >> 4`), tightening live intro video `p10..p90` from `13.0..20.7 ms` to `15.4..18.0 ms` (`std=1.00-1.23 ms`). Added closed-loop middle-middle fastball automation (`tools/ab/pitch_play.py`, `tools/ab/ball_in_play.sh`) which immediately caught five `409-3,561 ms` freezes (`6.3 s` total) during live fly balls caused by `vk_pipe_cache_tick()` synchronously writing the 8.2 MB NVIDIA pipeline cache on the RSX walker thread every 2 s; moved saves to clean shutdown (`>50 ms` play spikes `-34%`: `176 -> 117`). Details: [`notes/intro-pacing-and-ball-in-play.md`](notes/intro-pacing-and-ball-in-play.md).
+
 ## 2026-11-06: tiled logo wipe -- root cause and PS3RECOMP_WIPE_FIX (exp/wipe)
 
 - Offline only (no game launch): replayed the user's `captures/wipe2_cap`

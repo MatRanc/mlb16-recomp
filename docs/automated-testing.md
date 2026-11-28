@@ -98,13 +98,29 @@ mkdir -p $W/captures/mound/run_x && $W/captures/mound/mound_nav.sh "$L" $W/captu
   segments.
 - The player count varies per launch (3 to ~7), so compare only paired arms inside one launch, and note the count.
 
-## Reference numbers (2026-11-20, `build-soa`, shared settings)
+## 4. Ball-in-play spike capture (active gameplay)
+
+Static pitch-meter tests miss scene-transition, outfield camera-pan, and mid-play pipeline/streaming hitches.
+`ball_in_play.sh` runs the intro video for 35 s (verifying intro pacing), navigates to the pitch screen, and runs
+`pitch_play.py` to throw repeated middle-middle fastballs via timed meter presses so the CPU batter puts balls in play:
+
+```sh
+cd /home/m/Documents/mlb16-online/mlb16-recomp/tools/ab
+TAG=myrun PLAY_SECS=75 ./ball_in_play.sh
+```
+
+Output lands in `recomp-work/bip_<TAG>_<ts>/` with a `>= 60 ms` timeline (`hitches.pstl`, inspect with
+`tools/hitch_table.py <file> --min-ms 60 --classify`), HUD CSV, `[walker-prof]` / `[fliplog]` log, and per-pitch
+screenshots (`play_p*.png`).
+
+## Reference numbers (2026-11-28, `build-soa`, shared settings)
 
 | Scene | Harness | fps | Notes |
 |---|---|---|---|
-| Pitch meter | `measure_fast.sh` | 44.2 | 2 x 10 s |
-| Pitch meter | `ab_live.sh`, flip A/B | 43.0 → 43.8 | `FLIP_ON_DONE` 0 → 1: frames ≥ 26 ms 32 % → 5 % |
-| Mound visit | `ab_live.sh`, flip A/B | 28.7 → 27.3 | `FLIP_ON_DONE` 0 → 1: frametime sd 4.6 → 2.4 ms |
+| Pitch meter | `measure_fast.sh` | 45.1–45.5 | 2 × 10 s (`SCENE_SHOTS=0`) |
+| Pitch meter | `ab_live.sh`, SoA A/B | 37.43 → 41.96 | `C690_SOA` 0 → 1: `+4.53 ± 1.30 fps`, `std 0.33 fps`, `SCENE_SHOTS=1` |
+| Intro video | `ball_in_play.sh` (t=15–30 s) | 60.0 | unimodal `15.4–18.0 ms` (`std 1.00–1.23 ms`) |
+| Mound visit | `ab_live.sh`, flip A/B (Nov 20) | 28.7 → 27.3 | `FLIP_ON_DONE` 0 → 1: frametime sd 4.6 → 2.4 ms |
 
 ## Reading frame times
 

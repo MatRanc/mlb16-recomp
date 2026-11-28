@@ -11,6 +11,7 @@ After finishing **Item 2**, **Item 3**, **Item 4 Stage 2** (`0xD080+0xDB58`, `0x
 | Pitch meter FPS (paired A/B, `SCENE_SHOTS=1`) | `~34.5-35.0` fps | `38.86` -> `40.26` (`+1.40` fps) | **`37.43` -> `41.96 ± 0.52` fps (`+4.53 ± 1.30` fps, `std=0.33`)** | `ab_live_final_soa_ab_20261128_141133` (N=4) |
 | Pitch meter FPS (`measure_fast.sh`, `SCENE_SHOTS=0`) | `~35` fps | `40.68-42.00` fps | **`45.12-45.47` fps** (`0` frozen s) | `ab_live_perf_v2`, `ab_live_perf_v3_db58` |
 | Walker `bind` / `pipe` | — | `0.44` / `3.32` ms | **`0.21` ms (`-52%`) / `2.78` ms (`-16%`)** | `ab_live_perf_v3_db58` |
+| Intro video pacing (`t=15-30s`, HUD CSV) | — | bimodal `13.0 / 20.7` ms | **unimodal `15.4-18.0` ms (`std=1.00-1.23` ms)** | `bip_pace_and_bip`, `bip_nocachesave` |
 | Live shadow verification (`SOA=2`) | — | `20.1M` (`0x7998/8160`) | **`15.44M` checks, `mismatch=0`** (`d080 100%`, `f520 100%`, `6d68 99.94%`) | `ab_live_shadow_final_20261128_140724` |
 
 **Takeaway:** Item 3 cut walker vertex fetch (`-3 ms`) and shrunk the RSX walker behind SPU+PPU production (`wait > walker`). Nearly three quarters of all CPU cycles (`73.30%`) are now in SPU worker threads (`spurs pm`), so accelerating `c690` + SPU dispatch/runtime is the primary unlock before multi-threaded walker split or main-thread optimization can translate into large FPS gains.
@@ -36,6 +37,11 @@ After finishing **Item 2**, **Item 3**, **Item 4 Stage 2** (`0xD080+0xDB58`, `0x
   - Added AVX2 native `0xD080+0xDB58` cull + vertex compaction (`2.71-2.88x` approx, `0` fallbacks), `0xF520` RLE (`3.26-7.16x`), and `0x6D68` 256-bit vertex unpack (`1.43x` approx, `99.94%` hit): `0` diffs across all 3 float twins and `15,437,824` live shadow checks (`mismatch=0`).
   - Added `spu_lifted_lookup_fast()`, inline PM fast path, `spu_drain_call` fast return, O(1) `s_coh_slots[256]` + lock-free `GETLLAR` re-reservation fast path (`spu_coherency.c`), zero-staging VS/PS UBO copies (`bind -52%`), and 64-bit pipeline fingerprint hashing (`pipe -16%`).
   - Live paired A/B (`ab_live_final_soa_ab`, N=4, `SCENE_SHOTS=1`): `37.43 -> 41.96 ± 0.52 fps` (`+4.53 ± 1.30 fps`, `std=0.33`, `0` frozen seconds over `248 s`, 43-frame visual sheet clean); `measure_fast.sh` up to `45.47 fps`.
+
+- [x] **Intro Video Bimodal Pacing Fix, Mid-Play Pipeline Cache Freeze Fix & Ball-in-Play Automation** (`ps3recomp-soa` `5f0946b7`, `exp/item4-c690` + `mlb16-recomp` `7d5ca6f`, 2026-11-28, [`notes/intro-pacing-and-ball-in-play.md`](notes/intro-pacing-and-ball-in-play.md)):
+  - Fixed 4:1 asymmetric EWMA bias in `vk_pace_frame_due()` (`rsx_vulkan_backend.c`) with symmetric `alpha=16` EWMA (4-frame streak gate for downward snap) + gentle PLL phase bleed (`slack >> 4`); intro video `p10..p90` tightened from `13.0..20.7 ms` to `15.4..18.0 ms` (`std=1.00-1.23 ms`).
+  - Added closed-loop middle-middle fastball pitcher (`tools/ab/pitch_play.py` + `tools/ab/ball_in_play.sh`) to put balls in play and capture active-play hitches (`hitches.pstl`, `>=60 ms`).
+  - Eliminated `409-3,561 ms` mid-play freezes (`6.3 s` total in 75 s of play) caused by `vk_pipe_cache_tick()` calling `vk_pipe_cache_save()` (8.2 MB NVIDIA cache write) synchronously on the RSX walker thread every 2 s (`>50 ms` spikes `-34%`: `176 -> 117`).
 
 ## Next Up (Prioritized Todo)
 

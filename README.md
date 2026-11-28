@@ -16,9 +16,9 @@ committed.
 |---|---|
 | Platforms | Linux (Vulkan) and Windows (Vulkan, clang-cl; see [docs/WINDOWS.md](docs/WINDOWS.md)) |
 | Playable | Boots, menus work, an exhibition game loads and plays |
-| Speed (Ryzen 5 2600X + RTX 3060 Ti) | ~44 fps at the pitch meter with even frame pacing; ~27-29 fps in the heavy mound visit. RPCS3 on the same PC: 46-48 at the meter |
+| Speed (Ryzen 5 2600X + RTX 3060 Ti) | ~45 fps at the pitch meter with even frame pacing (`std 0.33 fps` in paired A/B, `+4.53 fps` from native SPU kernels); smooth unimodal 60 fps intro video; ~27-29 fps in the heavy mound visit. RPCS3 on the same PC: 46-48 at the meter |
 | Known visual issues | eye holes in close-up faces, a pants texture-filtering bug, a tiled pattern entering a mound visit, a rare black flash |
-| First play of a scene | can stutter once while its shaders compile; they are cached on disk after that |
+| First play of a scene | can stutter once while its shaders compile; they are cached on disk after that (mid-play pipeline cache saves no longer stall the render thread) |
 
 The day-by-day log is [docs/progress.md](docs/progress.md); where the frame time goes is
 [docs/critical-path.md](docs/critical-path.md); the plan is [docs/plan.md](docs/plan.md).
@@ -47,7 +47,7 @@ Close the window or press Ctrl-C to quit. If the intro video loops, the disc is 
 | `tools/play_windowed.sh` | Play launcher (Linux) |
 | `tools/ab/game_env.sh` | **Every game setting**, each with why it is on and what it measured. Used by play and all tests |
 | `tools/ab/common.sh` | Paths and which build to run (`MLB16_BUILD`, default `build-soa`) |
-| `tools/ab/` | Automated tests: `measure_fast.sh`, `ab_live.sh` (A/B), menu driver `nav3.py` |
+| `tools/ab/` | Automated tests: `measure_fast.sh`, `ab_live.sh` (A/B), `ball_in_play.sh` (`pitch_play.py`), menu driver `nav3.py` |
 | `tools/launcher/` | Cross-platform launcher with the same defaults |
 | `tools/replay/`, `tools/hitch_table.py` | Offline frame replay and frame-time analysis |
 | [docs/automated-testing.md](docs/automated-testing.md) | How to measure: pitch meter, quick check, mound visit |
