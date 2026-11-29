@@ -19,6 +19,8 @@ from PIL import Image, ImageChops, ImageStat
 S = os.environ.get("MLB16_AB_DIR") or os.path.dirname(os.path.abspath(__file__))
 REPO = os.path.dirname(os.path.dirname(S))
 W = os.environ.get("MLB16_WORK") or os.path.join(os.path.dirname(REPO), "recomp-work")
+# frame dump in RAM (docs/notes/bunt-stutters.md); tools/ab/common.sh sets the same default
+FRAME_PPM = os.environ.get("MLB16_FRAME_PPM") or "/dev/shm/mlb16_frame.ppm"
 REFDIR = os.environ.get("REF_DIR", f"{S}/ref")
 
 # PS3 button masks (matching nav3.py / cellPad.c)
@@ -52,7 +54,7 @@ PITCH_METERS = [im for im in PITCH_METERS if im is not None]
 
 
 def grab_frame(save_path=None):
-    src = os.path.join(W, "frame.ppm")
+    src = FRAME_PPM
     tmp = os.path.join(W, "pitch_play.ppm")
     for _ in range(4):
         try:

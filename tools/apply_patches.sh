@@ -5,6 +5,7 @@
 #   1. tools/c690_ref/patch_cull_hooks.py       (ps3recomp port/stable)
 #   2. tools/c690_ref/patch_native_screen.py    (ps3recomp port/stable, after 1)
 #   3. tools/patch_bink_ready.py                (this repo, on the PPU lift)
+#   4. tools/native_fill/patch_native_fill.py   (this repo, on the PPU lift; key PS3RECOMP_NATIVE_FILL)
 #
 # Optional, off by default, because each needs a different ps3recomp branch and
 # the key behind it defaults off. The play build uses --wws-native --ftz --approx:
@@ -90,6 +91,7 @@ run() {
 need_file "$RECOMPILED/ppu_recomp.h" " (run tools/probe.sh first)"
 need_file "$C690" " (run tools/lift_spu.sh first)"
 need_file "$S/patch_bink_ready.py"
+need_file "$S/native_fill/patch_native_fill.py"
 
 CULL="$PS3RECOMP/tools/c690_ref/patch_cull_hooks.py"
 SCREEN="$PS3RECOMP/tools/c690_ref/patch_native_screen.py"
@@ -109,6 +111,7 @@ cull_args+=("$C690")
 run "$PY" "${cull_args[@]}"
 run "$PY" "$SCREEN" "$C690"
 run "$PY" "$S/patch_bink_ready.py" "$RECOMPILED"
+run "$PY" "$S/native_fill/patch_native_fill.py" "$RECOMPILED"
 
 if [ "$WWS_NATIVE" = 1 ]; then
     WWS="$PS3RECOMP/tools/c690_ref/patch_wws_pm_native.py"

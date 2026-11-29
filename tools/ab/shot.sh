@@ -14,7 +14,7 @@ case "$dest" in
     *) dest="$dest.png" ;;
 esac
 for i in 1 2 3 4 5; do
-  cp "$W/frame.ppm" "$W/cur.ppm"
+  cp "${MLB16_FRAME_PPM:-/dev/shm/mlb16_frame.ppm}" "$W/cur.ppm"
   python3 -c "from PIL import Image; Image.open('$W/cur.ppm').resize((640,360)).save('$dest')" 2>/dev/null && exit 0
   sleep 0.3
 done

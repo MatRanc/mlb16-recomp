@@ -27,7 +27,7 @@ meter_thresh=${METER_THRESH:-30.0}
 frame_shot() {
     local dest=$1 tmp="$1.tmp.ppm" i
     for i in 1 2 3 4 5; do
-        if cp "$W/frame.ppm" "$tmp" 2>/dev/null &&
+        if cp "${MLB16_FRAME_PPM:-/dev/shm/mlb16_frame.ppm}" "$tmp" 2>/dev/null &&
            python3 -c "from PIL import Image; Image.open('$tmp').convert('RGB').resize((640,360)).save('$dest')" 2>/dev/null; then
             rm -f "$tmp"
             return 0

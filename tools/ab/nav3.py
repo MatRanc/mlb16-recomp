@@ -7,6 +7,8 @@ from PIL import Image, ImageChops, ImageStat
 S = os.environ.get("MLB16_AB_DIR") or os.path.dirname(os.path.abspath(__file__))
 REPO = os.path.dirname(os.path.dirname(S))
 W = os.environ.get("MLB16_WORK") or os.path.join(os.path.dirname(REPO), "recomp-work")
+# frame dump in RAM (docs/notes/bunt-stutters.md); tools/ab/common.sh sets the same default
+FRAME_PPM = os.environ.get("MLB16_FRAME_PPM") or "/dev/shm/mlb16_frame.ppm"
 # screen -> (button, region that tells it apart or None)
 SCREENS = {
     "title": (0x0008, None), "online": (0x4000, None), "home_rtts": (0x0040, (50, 205, 195, 310)),
@@ -61,8 +63,10 @@ def magenta_mask(rgb):
 def frame():
     for _ in range(5):
         try:
-            shutil.copy(f"{W}/frame.ppm", f"{W}/nav3.ppm")
-            rgb = Image.open(f"{W}/nav3.ppm").convert("RGB").resize((640, 360))
+            # The dump is written to .tmp and renamed into place, so opening it
+            # directly always sees a whole frame; copying it to disk first cost a
+            # 6 MB write per poll on the session SSD.
+            rgb = Image.open(FRAME_PPM).convert("RGB").resize((640, 360))
             return rgb.convert("L"), (magenta_mask(rgb) if IGNORE_MAGENTA else None)
         except Exception:
             time.sleep(0.3)
@@ -134,8 +138,19 @@ def skip_cine_step(img, mask, last_x, t0):
 HOME = os.environ.get("NAV_HOME") == "1"   # take the home team: the game then waits for our pitch
 AWAY = os.environ.get("NAV_AWAY") == "1"   # take the away team: we bat immediately in the top of the 1st
 FAST = os.environ.get("NAV_FAST") == "1"
-POLL = 1 if FAST else 2
-SETTLE = 2 if FAST else 4
+POLL = 0.25 if FAST else 2
+SETTLE = 0.3 if FAST else 4
+
+def wait_left(k, limit=1.5):
+    """After pressing on screen k, wait until the frame stops classifying as k
+    (the game has reacted) instead of sleeping a fixed time; a stale frame must
+    never get a second press."""
+    end = time.time() + limit
+    while time.time() < end:
+        fr = frame(); img, mask = fr if fr else (None, None)
+        if img is None or classify(img, mask) != k:
+            return
+        time.sleep(0.1)
 t0 = time.time(); last = None; same = 0; path = []; moved = False; last_x = 0.0
 
 # --to-pitch: the pregame cinematics after the lineup screen (team icons,
@@ -177,11 +192,12 @@ while time.time() - t0 < 900:
                 press(0x0080); path.append("team:left")
             else:
                 press(0x0020); path.append("team:right")
-            moved = True; time.sleep(2 if FAST else 3); last = None; same = 0
+            moved = True; time.sleep(0.8 if FAST else 3); last = None; same = 0
             continue
         press(SCREENS[k][0]); path.append(k)
         if (k == "options" and not (HOME or AWAY)) or k == "lineup":
             print("nav3:", " > ".join(path)); sys.exit(0)
+        if FAST: wait_left(k)
         time.sleep(SETTLE); last = None; same = 0
         continue
     time.sleep(POLL)

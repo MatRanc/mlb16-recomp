@@ -18,6 +18,12 @@ MLB16_BUILD=${MLB16_BUILD:-${BUILD:-build-soa}}
 MLB16_BIN=${MLB16_BIN:-MyGameRecomp}
 
 W=$MLB16_WORK
+# The frame dump (PS3RECOMP_VK_DUMP) lives in RAM. A 1080p PPM every 10-30
+# frames is 8-25 MB/s; on the session disk (a DRAM-less SATA SSD that also holds
+# the ISO) that write load stalled the walker for 0.3-1.8 s at a time
+# (docs/notes/bunt-stutters.md). One file, replaced in place, so it never grows.
+MLB16_FRAME_PPM=${MLB16_FRAME_PPM:-/dev/shm/mlb16_frame.ppm}
+export MLB16_FRAME_PPM
 S=$MLB16_AB_DIR
 # Screen references for nav3.py / meter_lib.sh are game screenshots and are not
 # committed: use tools/ab/ref if it exists, else recomp-work/ab-tools/ref.

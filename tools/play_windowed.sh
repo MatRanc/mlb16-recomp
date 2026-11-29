@@ -99,7 +99,7 @@ export PS3RECOMP_TIMELINE_FLUSH_MB="${PS3RECOMP_TIMELINE_FLUSH_MB:-2}"
 # FIFO alone still froze native Wayland (2026-11-02, shown 0 / no-slot); Xwayland does not. Override SDL_VIDEODRIVER=wayland.
 export SDL_VIDEODRIVER="${SDL_VIDEODRIVER:-x11}"
 # Thumbnail source: the title's own presented frame, every DUMP_EVERY flips.
-export PS3RECOMP_VK_DUMP="$OUTDIR/frame.ppm"
+export PS3RECOMP_VK_DUMP="${MLB16_FRAME_PPM:-/dev/shm/mlb16_frame.ppm}"
 export PS3RECOMP_VK_DUMP_EVERY="$DUMP_EVERY"
 # Real controller, not pad.txt.
 unset PAD_FILE
@@ -140,7 +140,7 @@ shot_once() {
     local epoch tmp
     epoch=$(date +%s%3N)
     tmp="$OUTDIR/.thumb_source"
-    if [ -s "$OUTDIR/frame.ppm" ] && cp "$OUTDIR/frame.ppm" "$tmp" 2>/dev/null; then
+    if [ -s "${MLB16_FRAME_PPM:-/dev/shm/mlb16_frame.ppm}" ] && cp "${MLB16_FRAME_PPM:-/dev/shm/mlb16_frame.ppm}" "$tmp" 2>/dev/null; then
         if convert "$tmp" -resize 320x180 "$OUTDIR/thumb_${epoch}.png" 2>/dev/null; then
             rm -f "$tmp"
             return 0

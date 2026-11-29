@@ -13,7 +13,7 @@ S=$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)
 . "$S/common.sh"
 
 TAG=${TAG:-bunt}
-BOOT=${BOOT:-35}
+BOOT=${BOOT:-10}   # nav3 skips the intro video with X (cinematic step); a long fixed wait let the title time out into the attract game
 PLAY_SECS=${PLAY_SECS:-75}
 WCB=${WCB:-2}
 VIDEODRIVER=${VIDEODRIVER:-x11}
@@ -51,11 +51,11 @@ export PS3RECOMP_TIMELINE="$OUT/hitches.pstl"
 export PS3RECOMP_TIMELINE_HITCH_US="${PS3RECOMP_TIMELINE_HITCH_US:-60000}"
 export PS3RECOMP_TIMELINE_RING_MB=16
 export PS3RECOMP_TIMELINE_FLUSH_MB=2
-export PS3RECOMP_VK_DUMP="$W/frame.ppm"
+export PS3RECOMP_VK_DUMP="${MLB16_FRAME_PPM:-/dev/shm/mlb16_frame.ppm}"
 export PS3RECOMP_VK_DUMP_EVERY="${PS3RECOMP_VK_DUMP_EVERY:-10}"
 [ "$WCB" != 0 ] && export PS3RECOMP_RSX_WCB="$WCB"
 
-rm -f "$W/frame.ppm"
+rm -f "${MLB16_FRAME_PPM:-/dev/shm/mlb16_frame.ppm}"
 : > "$W/pad.txt"
 : > "$LOG"
 
@@ -77,7 +77,7 @@ cleanup() {
 }
 trap cleanup EXIT
 
-log "waiting ${BOOT}s for boot + intro video..."
+log "waiting ${BOOT}s for boot (nav3 skips the intro with X)..."
 sleep "$BOOT"
 
 log "navigating menus (AWAY team -> batting top of 1st)..."

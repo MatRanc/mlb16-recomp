@@ -76,6 +76,7 @@ TOGGLES = [
     ("vk_batch_creates", True, "Performance", "Batch Vulkan create/cube copies into draw batch", "PS3RECOMP_VK_BATCH_CREATES", "bool"),
     ("eng_depth_gpu", True, "Performance", "Keep clear-only shadow zetas on GPU (fixes wide-cam 16fps)", "PS3RECOMP_ENG_DEPTH_GPU", "bool"),
     ("eng_shadow_const", True, "Performance", "Shared 1x1 constant shadow depth texture", "PS3RECOMP_ENG_SHADOW_CONST", "bool"),
+    ("native_fill", True, "Performance", "Native memset/texture-fill/adler32 (removes intro video start/end hitches; needs tools/native_fill patch)", "PS3RECOMP_NATIVE_FILL", "bool"),
     ("pipe_async", False, "Performance", "Async pipeline skip (OFF: causes dark lighting)", "PS3RECOMP_PIPE_ASYNC", "bool"),
     ("pin", False, "Performance", "Thread affinity pinning (physical core / CCX isolation)", "PS3RECOMP_PIN", "bool"),
     # SPU

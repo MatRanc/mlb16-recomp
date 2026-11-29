@@ -19,6 +19,8 @@ from PIL import Image, ImageChops, ImageStat
 S = os.environ.get("MLB16_AB_DIR") or os.path.dirname(os.path.abspath(__file__))
 REPO = os.path.dirname(os.path.dirname(S))
 W = os.environ.get("MLB16_WORK") or os.path.join(os.path.dirname(REPO), "recomp-work")
+# frame dump in RAM (docs/notes/bunt-stutters.md); tools/ab/common.sh sets the same default
+FRAME_PPM = os.environ.get("MLB16_FRAME_PPM") or "/dev/shm/mlb16_frame.ppm"
 
 BTN_TRIANGLE = 0x1000
 BTN_CROSS = 0x4000
@@ -33,7 +35,7 @@ def pad_set(mask):
 
 
 def grab_frame(save_path=None):
-    src = os.path.join(W, "frame.ppm")
+    src = FRAME_PPM
     tmp = os.path.join(W, "bunt_play.ppm")
     for _ in range(4):
         try:

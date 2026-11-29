@@ -1,5 +1,37 @@
 # Progress log
 
+## 2026-11-28 night: bunt-view freezes gone, intro hitches fixed, ball-in-play spikes attributed (`exp/item4-c690`)
+
+- **Bunting freezes (0.3-4.7 s) eliminated**, 0 in the last three runs (`bunt_shm1/2/3`). Five causes, details in
+  [`notes/bunt-stutters.md`](notes/bunt-stutters.md):
+  1. Vulkan pipeline cache was never saved (window close ends the process with `exit(0)`, skipping the only save site):
+     now saved from `atexit`.
+  2. Shader disk-cache hits read cold from the slow SATA SSD (80-384 ms each): the whole cache is prefetched into the
+     page cache at open (was only done on the off-by-default async pipeline path).
+  3. SPURS `WAIT_SIGNAL` lost wakes rescued by a 1 s timed wait: now `PS3RECOMP_SPU_SIGNAL_POLL_MS` (default 2 ms).
+  4. The frame dump (6 MB/frame, 8-25 MB/s) saturated the session disk and blocked the walker in `write`/`rename`:
+     `MLB16_FRAME_PPM` puts it in `/dev/shm` for every tool (incl. `play_windowed.sh`).
+  5. (intro) see below.
+- **Intro video start/end hitches**: native `memset` / `Texture_FillLevel` / adler32 for three hot lifted loops
+  (`tools/native_fill`, `PS3RECOMP_NATIVE_FILL=1`, exact vs the lifted bodies on 858 randomized calls). Video start
+  47 ms -> none > 28 ms; post-video 110 -> 63 ms. [`notes/intro-video-hitches.md`](notes/intro-video-hitches.md).
+- **Bunt view**: 37.9 -> 40-43 fps (single runs, +/-3), p50 ~24-25 ms. Ball-in-play stretches still ~28-33 ms with
+  **6-13 frames >= 40 ms per minute (max 88-129 ms)**.
+- **What the remaining >40 ms spikes are** (perf + 35 ms hitch timeline + `/proc` sampling, runs `bunt_ph`, `bunt_lane`):
+  heavier frames, not stalls. Walker, ppu main and SPU-lane profiles are all flat (nothing above ~4-6 %). Walker-wait
+  attribution on the bunt trace (`analyse_walker_wait.py`): of 9.4 ms/frame walker wait, **50 % is "mesh job not yet
+  pushed by the PPU"**, 35 % "caught up with the PPU's put", 13 % resume lag after the SPU PUT, **1.6 % SPU compute**.
+  So the producer is ppu main, not the SPUs: faster c690 kernels will not move the spikes; ppu main speed or overlapping
+  ppu main with the walker (two frames in flight, [`notes/frames-in-flight-2.md`](notes/frames-in-flight-2.md)) will.
+  The SPU lane barrier `FUN_009fad08` (ppu main's `FUN_0006e8e0` waits on it with `usleep(200)`) clears in 5-10 ms
+  inside spikes; not a stall. `SPURS_NO_IDLE_PROBE` must stay set (unset = boot wedge, confirmed again).
+- `NO_SUBPIXEL_CULL=1` vs `=2`: no fps difference in ball-in-play; the user sees sleeve skin poke-through in close-ups
+  with `=2` (not reproduced in harness shots; parked as a visual item).
+- **Harness**: `bunt_play.sh` boot wait 35 -> 10 s (nav3 skips the intro with X), nav3 polls 4x faster, reads the dump
+  straight from RAM and waits for the screen to change after a press (cap 1.5 s) instead of fixed sleeps; bunting is
+  reached in ~51 s (was ~104 s).
+- Half-rate shadows: **dropped** (partner: self-shadow flicker on moving close-ups).
+
 ## 2026-11-28: Item 4 cull/RLE/unpack kernels, SPU coherency/dispatch, RSX walker opts, intro pacing & ball-in-play freeze fix (`exp/item4-c690`)
 
 - **SPU dispatch, drain & coherency (`ps3recomp-soa` `05453602`):** fixed `spu_lifted_lookup_fast()` so `resident_code[0]` (`c690`) hits the flat table, added inline `SPURS_PM_SELECT_WORKLOAD_LS` and `spu_drain_call()` fast return, replaced the `spu_coherency.c` linked-list walk with an O(1) flat `s_coh_slots[256]` array, added lock-free `GETLLAR` re-reservation Fast Path B, and deferred `clock_gettime()` in `spu_lockline_lock()` past brief spins. Verified `17/17` CTests (`spu_lockline_wait`, `lock_line`, etc.).

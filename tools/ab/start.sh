@@ -24,7 +24,7 @@ fi
 
 export __GL_SYNC_TO_VBLANK=0
 export PAD_FILE=$W/pad.txt GCM_HANDLER_THREAD=1 GCM_FLIPCB_ONTICK=1 PS3RECOMP_VK_GUEST_PROGRAMS=1 \
-PS3RECOMP_VK_DUMP=$W/frame.ppm PS3RECOMP_VK_DUMP_EVERY=10 PS3_TITLE=BCUS01089 \
+PS3RECOMP_VK_DUMP=${MLB16_FRAME_PPM:-/dev/shm/mlb16_frame.ppm} PS3RECOMP_VK_DUMP_EVERY=10 PS3_TITLE=BCUS01089 \
 PS3_VFS_ROOT=$W/vfs PS3_GAMEDATA_ROOT=$W SPU_DMA_REPEAT_SECS=${REPEAT:-600} ${EXTRA_ENV} SPU_DMA_REPEAT_LOG=1 PS3_FSLOG=1
 
 timeout -s KILL ${LIMIT:-900} "$EXE" "$ELF" 2>&1 | grep --line-buffered -av "^\[WAKE\]\|semaphore_\|lwmutex\|sys_lwcond" | awk '{print strftime("%H:%M:%S"), $0; fflush()}' > "$LOG" &

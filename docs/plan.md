@@ -65,14 +65,51 @@ After finishing **Item 2**, **Item 3**, **Item 4 Stage 2** (`0xD080+0xDB58`, `0x
 
 ## Next Up (Prioritized Todo)
 
+**Standing goal (user): more fps, more sexy, more stability.** Measure with `tools/ab/bunt_play.sh` (ball-in-play
+stress) and `measure_fast.sh` (pitch meter); the frame dump now lives in `/dev/shm` (do not compare with runs before
+2026-11-28 21:10). Spike metric: frames >= 40 ms per minute of bunting (now 6-13, max 88-129 ms); user's comfort
+limit is ~30 ms in ball-in-play.
+
+**What tonight's attribution says (2026-11-28, [`notes/bunt-stutters.md`](notes/bunt-stutters.md), progress log):**
+the remaining >40 ms frames are heavier frames, not stalls; in ball-in-play the walker waits ~9.4 ms/frame and
+**~85 % of that is waiting on ppu main** (50 % mesh job not yet pushed, 35 % caught up with put); SPU compute is
+1.6 %. So the next fps levers are ppu main and overlapping it with the walker, not c690 kernels.
+
+- [ ] **F1. ppu main speed (feeds every frame and the event-frame bursts of 50-80 ms of game logic):**
+  runtime overhead is ~14 % of ppu main in bunting: out-of-line VMX float helpers (`vmx_vmaddfp`/`vmx_vaddfp`, ~4 %:
+  exact SSE versions keeping the flush/NaN rules), indirect-call dispatch (`ps3_indirect_call_impl` 3.2 %), slow-path
+  stores to SPU-reserved lines from job submission (`func_00D99FD0`, ~5.4 %: `ppu_resv_break_line` scan +
+  `spu_coh_notify_write`), and the profiler breadcrumb `ppu_prof_resolve_host` on every HLE call/syscall (0.7 %: store
+  the raw RA, resolve on read). Then profile the event-frame bursts (`0x004F8D6C`, `0x00D97708`, `0x005398B8` seen).
+- [ ] **F2. Two frames in flight (`PS3RECOMP_FRAMES_IN_FLIGHT=2`)**, design in
+  [`notes/frames-in-flight-2.md`](notes/frames-in-flight-2.md) option A: now justified by the attribution above (the
+  doc's diagnostic D). Gain probe first (signed-compare + free-limit patches, mesh corruption tolerated, one run), then
+  three mesh-ring parity sets and the hazard hunt. Highest payoff, highest risk; behind a key, off by default.
+- [ ] **F3. Walker per-draw cost** (matters once F1/F2 land): driver recording in `vk_eng_draw_from` (~4 % of walker),
+  FIFO parse (~10 %), vertex pull copy (~9 %), `sink_end_work` index conversion (already AVX2; scales with geometry).
+- [ ] **S1. Stability leftovers:** post-video hitch 63 ms (was 110; `0x0090FE40` adler32 still partly lifted in
+  that frame); ~0.9 s match intro -> batting load; make walker log writes non-blocking (it blocked in
+  `write(2)` when the disk stalled); camera-cut frames with 20-30 texture uploads / 60+ pipeline creations
+  (pre-create persisted pipelines at boot).
+- [ ] **V. Visual ("more sexy"):**
+  1. **Anti-aliasing**: distant thin lines (stands, top of the outfield wall) flicker with DOF off: MSAA 4x/8x on the
+     game's targets, or SMAA/FXAA in the present pass beside CAS.
+  2. **Sleeve skin poke-through** in close-ups / dugout cinematics with `NO_SUBPIXEL_CULL=2` (user report; not in the
+     bunt harness shots). Fps-neutral vs `=1`, so this is purely a cull-correctness fix.
+  3. **Soft shadows**: PCF on the depth-compare shadow fetches in the FP translator (`PS3RECOMP_SHADOW_SOFT`).
+  4. **Max LOD** (`PS3RECOMP_MAX_LOD=1`, item below): visual feature, not a perf trade.
+  5. Known issues still open: pants texture filtering, tiled pattern entering a mound visit, rare black flash.
+- [ ] **Harness:** decision models (yes/no, via opencode) could auto-check harness screenshots for visual regressions
+  (eye holes, sleeve poke-through, black/pink frames) if they accept images.
+
 - [ ] **Visual Quality & Presentation Roadmap ("More FPS, More Sexy" — Phase 2):**
   *(1080p/1440p/4K resolution scaling, 16× AF, FidelityFX CAS, GPU `depth_as_color`, full eye/ear pin-hole fix `NO_SUBPIXEL_CULL=2`, and engine/Vulkan/WCB stall overhaul are now DONE and default ON!)*
   1. **Player Max LOD (`PS3RECOMP_MAX_LOD=1`) & Shadow/Lighting upgrades (Ghidra):** already located `MlbPlayer::Render` (`0x0084B6A0`) LOD distance globals (`0x0114A388 = 8.0m`, `0x0114A38C = 11.0m`, `0x0114A394 = 10.0m`, `0x0114A3A0 = 11.0m`) and `ShadowCamera_DepthBuffer` (`0x004C8F08`); add an ELF-load patch to keep all players at High LOD and test higher shadow map resolution + crowd lighting.
   2. ~~Clean 1080p vs 720p bunt baseline~~ **DONE**: 1080p `38.59` vs 720p `39.59` fps. A stray orphaned `MyGameRecomp` (292% CPU) had skewed the earlier evening runs (`23-25 fps`); `bunt_play.sh` now guards with `pgrep -f`.
+  2b. **Anti-aliasing for thin distant geometry (user, 2026-11-28):** with DOF off, the stands and the top of the outfield wall flicker (sub-pixel lines, plain aliasing). Options: MSAA 4x/8x on the game's colour/depth targets (most robust for geometry, costs walker-side resolve handling + GPU), or a post-process AA (SMAA/FXAA) in the present pass beside CAS (cheap, partial for crawling lines). Also: optional soft shadows (PCF on depth-compare fetches, `PS3RECOMP_SHADOW_SOFT`), and Max LOD stays a *visual* feature (user: not a perf trade).
   3. **Frame Generation (DLSS FrameGen / FSR 3 / Lossless Scaling compatible pacing):** expose clean Vulkan present pacing + motion-vector / optical-flow hook (or NVIDIA Streamline / FSR3 swapchain path once native frames stabilize at 45–60 fps).
   4. **Promote `exp/item4-c690` -> `mlb16-windows-linux-stable`** once Windows friend verifies build + gameplay on `exp/item4-c690`.
-- [ ] **Item 1 — Half-rate shadows behind a key** *(partner track)*:
-  Gate shadow-caster frame skipping (`0x853C6C`) cleanly behind a runtime key, check image quality and frame pacing at full resolution, and measure the 512 reflection target the same way.
+- [x] ~~**Item 1 — Half-rate shadows behind a key**~~ **DROPPED (2026-11-28, partner track):** reusing the previous frame's shadow depth gave a repeatable ~2-2.5 fps, and the shadow matrices were traced and the matrix mismatch and camera cuts handled, but moving player close-ups still showed visible self-shadow flicker: the previous-frame shadow depth is wrong once players move. Not visually reliable enough to ship; not pursued further.
 - [ ] **Item 4 — Remaining hot `c690` kernels (`exp/item4-c690`):**
   - *Note (2026-11-28):* fused loop kernels for `0xA798/AF98/B268/B488/B830/B958` verified 100% bit-exact (`27.1M` live shadow checks, `0` mismatches) but measured net-neutral (`1.52` iters/call avg) and were reverted; next SPU wins need wider whole-command (`op 0x21`) fusion rather than single-block wrappers.
   - **`0xE750`** (`1.47%` perf): wire runtime `<0x3000` helper support in `test_native_soa` and benchmark.
@@ -102,7 +139,7 @@ Meter scene, build-depth `f8bff427`, play settings, real fps. Effort and gain fi
 | arm | real fps | note |
 |---|---|---|
 | huge pages (guest RAM, heap, .text; ~640 MB) | 34.71 -> 35.06 over 4+4 launches | page walks -45 %; inside launch noise. Not a lever |
-| shadow casters skipped (`0x853C6C`, camera +0x464 bit 7) | 34.55 -> **38.55** | -233 draws, -43 % mesh packets; shipping form would be half rate |
+| shadow casters skipped (`0x853C6C`, camera +0x464 bit 7) | 34.55 -> **38.55** | -233 draws, -43 % mesh packets; the half-rate shipping form was dropped 2026-11-28 (self-shadow flicker on moving close-ups) |
 | shadow casters every other frame | 34.55 -> **36.67** | same with depth keys off (36.55). Pacing and image quality not checked |
 | `ENG_DEPTH_GPU` + `ENG_SHADOW_CONST` | 34.55 -> 34.69 | neutral; needed for the full skip (without them `tex` 65 ms, 18 fps) |
 | players removed from main view | 34.5 -> 45.2 | calibration only, -6.9 ms |

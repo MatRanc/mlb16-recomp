@@ -47,11 +47,11 @@ export PS3RECOMP_TIMELINE="$OUT/hitches.pstl"
 export PS3RECOMP_TIMELINE_HITCH_US="${PS3RECOMP_TIMELINE_HITCH_US:-60000}"
 export PS3RECOMP_TIMELINE_RING_MB=16
 export PS3RECOMP_TIMELINE_FLUSH_MB=2
-export PS3RECOMP_VK_DUMP="$W/frame.ppm"
+export PS3RECOMP_VK_DUMP="${MLB16_FRAME_PPM:-/dev/shm/mlb16_frame.ppm}"
 export PS3RECOMP_VK_DUMP_EVERY="${PS3RECOMP_VK_DUMP_EVERY:-5}"
 [ "$WCB" != 0 ] && export PS3RECOMP_RSX_WCB="$WCB"
 
-rm -f "$W/frame.ppm"
+rm -f "${MLB16_FRAME_PPM:-/dev/shm/mlb16_frame.ppm}"
 : > "$W/pad.txt"
 : > "$LOG"
 

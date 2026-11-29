@@ -267,11 +267,11 @@ if [ -n "$TAIL_TRIGGER" ]; then
     export PS3RECOMP_C690_TAIL_TRIGGER=$TAIL_TRIGGER
     rm -f "$TAIL_TRIGGER"     # a stale file from an earlier run
 fi
-export PS3RECOMP_VK_DUMP=$W/frame.ppm PS3RECOMP_VK_DUMP_EVERY=10
+export PS3RECOMP_VK_DUMP=${MLB16_FRAME_PPM:-/dev/shm/mlb16_frame.ppm} PS3RECOMP_VK_DUMP_EVERY=10
 export PS3RECOMP_CTL=$CTL
 [ "$PIN" = 1 ] && export PS3RECOMP_PIN=1
 [ "$WCB" != 0 ] && export PS3RECOMP_RSX_WCB=$WCB
-rm -f "$W/frame.ppm"
+rm -f "${MLB16_FRAME_PPM:-/dev/shm/mlb16_frame.ppm}"
 
 : > "$W/pad.txt"
 : > "$LOG"

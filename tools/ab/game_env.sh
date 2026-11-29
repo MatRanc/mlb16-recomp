@@ -175,3 +175,8 @@ export PS3RECOMP_RES_SCALE="${PS3RECOMP_RES_SCALE:-150}"
 export PS3RECOMP_VK_SHARP="${PS3RECOMP_VK_SHARP:-65}"
 export PS3RECOMP_C690_NO_SUBPIXEL_CULL="${PS3RECOMP_C690_NO_SUBPIXEL_CULL:-2}"
 export PS3RECOMP_HITCH_DIAG="${PS3RECOMP_HITCH_DIAG:-0}"
+# Native memset / Texture_FillLevel / adler32 for the lifted guest loops behind the
+# intro video start (47 ms -> none >28 ms) and post-video (110 -> 63 ms) hitches.
+# Needs tools/native_fill/patch_native_fill.py on the lift (apply_patches.sh step 4);
+# bit-exact vs the lifted bodies (docs/notes/intro-video-hitches.md).
+export PS3RECOMP_NATIVE_FILL="${PS3RECOMP_NATIVE_FILL:-1}"
