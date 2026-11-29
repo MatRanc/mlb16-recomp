@@ -12,6 +12,7 @@ After finishing **Item 2**, **Item 3**, **Item 4 Stage 2** (`0xD080+0xDB58`, `0x
 | Pitch meter FPS (`measure_fast.sh`, `SCENE_SHOTS=0`) | `~35` fps | `40.68-42.00` fps | **`44.95-45.47` fps** (`0` frozen s) | `ab_live_perf_v2`, `ab_live_fast_20261128_172851` |
 | Active play / ball-in-play (75 s, 720p) | — | `27.87` fps (`p99 261.9` ms) | **`36.39` fps (`+30.7%`), `p95 46.3` / `p99 52.0` ms, `>=50ms: 49`** | `bip_bip_20261128_173244` |
 | Active play / ball-in-play (75 s, **1080p + 16× AF + CAS + GPU `depth_as_color`**) | — | — | **`34.76` fps, `p95 37.05` ms (`-20%`), `p99 48.56` ms, `>=50ms: 24` (`-51%`)** | `bip_1080p_dac_20261128_183103` |
+| Bunt-in-play stress, clean machine (60 s, 1080p vs 720p) | — | — | **1080p `38.59` fps (`p95 32.8`, `p99 38.0` ms, `>=60ms: 10`) vs 720p `39.59` fps (`p99 38.5` ms, `>=60ms: 8`)** | `bunt_clean_1080p_20261128_193436`, `bunt_clean_720p_20261128_193732` |
 | Walker `bind` / `pipe_p95` / `tex_p95` (play) | — | `0.44` / `15.73` / `116.9` ms | **`0.21` (`-52%`) / `11.03` (`-30%`) / `59.2` ms (`-49%`)** | `ab_live_perf_v3_db58`, `bip_bip_20261128_173244` |
 | Intro video pacing (`t=12-32s`) | — | bimodal `13.0 / 20.7` ms | **unimodal `16.5-16.8` ms (`60.9` fps)** | `bip_bip_20261128_173244` |
 | Live shadow verification (`SOA=2`) | — | `20.1M` (`0x7998/8160`) | **`15.44M` checks, `mismatch=0`** (`d080 100%`, `f520 100%`, `6d68 99.94%`) | `ab_live_shadow_final_20261128_140724` |
@@ -67,7 +68,7 @@ After finishing **Item 2**, **Item 3**, **Item 4 Stage 2** (`0xD080+0xDB58`, `0x
 - [ ] **Visual Quality & Presentation Roadmap ("More FPS, More Sexy" — Phase 2):**
   *(1080p/1440p/4K resolution scaling, 16× AF, FidelityFX CAS, GPU `depth_as_color`, full eye/ear pin-hole fix `NO_SUBPIXEL_CULL=2`, and engine/Vulkan/WCB stall overhaul are now DONE and default ON!)*
   1. **Player Max LOD (`PS3RECOMP_MAX_LOD=1`) & Shadow/Lighting upgrades (Ghidra):** already located `MlbPlayer::Render` (`0x0084B6A0`) LOD distance globals (`0x0114A388 = 8.0m`, `0x0114A38C = 11.0m`, `0x0114A394 = 10.0m`, `0x0114A3A0 = 11.0m`) and `ShadowCamera_DepthBuffer` (`0x004C8F08`); add an ELF-load patch to keep all players at High LOD and test higher shadow map resolution + crowd lighting.
-  2. **Clean 1080p vs 720p bunt-in-play baseline (no background contention):** re-measure `bunt_play.sh` at 1080p vs 720p cleanly (a stray orphaned `MyGameRecomp` PID was burning 292% CPU during the late evening runs; `bunt_play.sh` now checks `pgrep -f` so `ppu main` thread rename can't bypass the duplicate-process guard).
+  2. ~~Clean 1080p vs 720p bunt baseline~~ **DONE**: 1080p `38.59` vs 720p `39.59` fps. A stray orphaned `MyGameRecomp` (292% CPU) had skewed the earlier evening runs (`23-25 fps`); `bunt_play.sh` now guards with `pgrep -f`.
   3. **Frame Generation (DLSS FrameGen / FSR 3 / Lossless Scaling compatible pacing):** expose clean Vulkan present pacing + motion-vector / optical-flow hook (or NVIDIA Streamline / FSR3 swapchain path once native frames stabilize at 45–60 fps).
   4. **Promote `exp/item4-c690` -> `mlb16-windows-linux-stable`** once Windows friend verifies build + gameplay on `exp/item4-c690`.
 - [ ] **Item 1 — Half-rate shadows behind a key** *(partner track)*:
