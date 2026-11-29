@@ -4630,3 +4630,35 @@ Also unresolved, not blocking yet: `0x4cef342e`, `cellSpursAttributeEnableSystem
   c690 lane time 3124 -> 2926 ms/s. Second (last) launch captured a real 0x6D68 entry; the other four unmeasured
   kernels did not dispatch in the meter window. No lazy-canonicalisation/scalarisation pass shipped.
   Details: [`spu-codegen-v3` in spu-codegen-v2.md](notes/spu-codegen-v2.md).
+
+## 2026-11-29: macOS Apple Silicon (M1) + Metal port, NEON parity, 1080p, and upstream PRs
+
+- **Full macOS arm64 + Metal bring-up** (`MatRanc/ps3recomp` `exp/item4-c690`, `mlb16-recomp` `main`):
+  - Added Apple Silicon / macOS build guards (`thread_affinity.c`, `c690_native_cull.c`, `c690_native_screen.c`,
+    `job_c690_native.c`) and AArch64 `FPCR` FTZ helpers (`spu_channels.c`, `tools/spu_ftz_twin.py`).
+  - Ported all 6 hot `c690` SoA kernels (`0xFA20`, `0xFA58`, `0xFCB8`, `0xFDA0`, `0x7998`, `0x8160`) and all 6 hot
+    RSX vertex compaction formats (`f32`, `f16`, `unorm8`, `uint8`, `snorm16`, `sint16`) to ARM64 NEON; in-game exit
+    counters confirm `0` SoA fallbacks (`~55–88M` native NEON calls/session).
+  - Generalized `PS3RECOMP_TEX_DIRTY` (`libs/video/rsx_wcb.c`) to dynamic `page_shift` so Apple Silicon's 16 KB
+    pages work natively (eliminating per-frame CPU texture hashing).
+  - Fixed a cross-platform macOS/Windows `rsx_wcb_store` freeze where releasing the first slot in a shared-page
+    group re-protected `texdirty` pages `PROT_READ` before sibling slots copied inside `wcb_signal`.
+  - Fixed 1 Hz auto-exposure brightness sway (`PS3RECOMP_RSX_WCB_TINY_SYNC`, default on) and 1080p `RES_SCALE=150`
+    Metal clipping (`eng_depth_as_color`, scaled partial rect clears, and matching `CAMetalLayer.drawableSize` to
+    the scaled target).
+  - Added Metal backend parity: scanout-driven `rsx_hud.h` overlay (`MTLDrawable.presentedTime`), `PRESENT_NEW_ONLY`
+    gate (fixing 2x double-present / double-counted FPS), persistent `MTLBinaryArchive` disk cache
+    (`pipelines.metallib`, cutting 186-pipeline pregame burst from ~820 ms to ~93 ms), deferred GPU cube copies,
+    async WCB readback (`readback_async`/`submit_async`), `depth_constant`, zero-copy `draw_fill`, and optional
+    `PS3RECOMP_METAL_VSYNC=0`.
+- **Measured on base Apple M1 (16 GB, macOS 27, Metal, 1080p + 16x AF + CAS sharpen):**
+  - Menus & intro: locked **60 fps** (`16.67 ms` avg / `p95`).
+  - In-game / stadium (honest real guest flips): **25–32 fps** (`31–40 ms` avg), zero freezes, zero shader hangs
+    once `pipelines.metallib` is warm.
+- **Docs, launcher, & upstream PRs:**
+  - Added [`docs/MACOS.md`](MACOS.md), [`tools/play_macos.sh`](../tools/play_macos.sh), Simple/Dev launcher modes
+    + VSync toggle in [`tools/launcher/mlb16_launcher.py`](../tools/launcher/mlb16_launcher.py), archived stale
+    `docs/critical-path.md` and `docs/targets-and-backlog.md`, and refreshed `README.md`.
+  - Upstreamed game-agnostic PRs to `sp00nznet/ps3recomp`: `#895` (`MTLBinaryArchive` + `PS3RECOMP_METAL_VSYNC`)
+    and `#896` (SSE4.1 + ARM64 NEON vertex compaction & fast index remap).
+
