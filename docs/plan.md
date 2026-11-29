@@ -57,13 +57,19 @@ After finishing **Item 2**, **Item 3**, **Item 4 Stage 2** (`0xD080+0xDB58`, `0x
   - Added `PS3RECOMP_HITCH_DIAG=<ms>` zero-overhead-when-smooth per-frame hitch flight recorder in `rsx_draw_engine.c`.
   - Measured 75 s active play at 1080p (`bip_1080p_dac_20261128_183103`): `34.76 fps`, `p95 37.05 ms` (`-20%` vs 720p), `p99 48.56 ms`, `>=50 ms` hitches cut 51% (`49 -> 24`); visuals verified spotless.
 
+- [x] **Bunt-in-Play Automation, Full Eye/Head Fix & Engine/Vulkan/WCB Stall Overhaul** (`ps3recomp-soa` `exp/item4-c690` + `mlb16-recomp` `main`, 2026-11-28):
+  - Added automated bunt-in-play stress harness (`tools/ab/bunt_play.{py,sh}`, `NAV_AWAY=1` in `nav3.py`) and verified zero umpire/batter/pitcher eye/ear/head holes at 2×–3× zoom with `PS3RECOMP_C690_NO_SUBPIXEL_CULL=2`.
+  - Enabled `PS3RECOMP_ENG_DEPTH_GPU=1` + `PS3RECOMP_ENG_SHADOW_CONST=1` in `game_env.sh` and `mlb16_launcher.py` (WCB `4,647 KB/f -> 2 KB/f`), skipped 8.3 MB full-frame readbacks on non-dump frames (1×1 pixel), and made launcher `frame.ppm` dumping opt-in.
+  - Raised `ENG_MAX_SURFACES` `256 -> 1024`, `VK_ENG_FB_CACHE` `64 -> 1024` (O(1) hash), `VK_CUBE_RT_CACHE` `32 -> 256` (O(1) hint), `ENG_FP_MEMO` `16 -> 256` / `ENG_VPA_MEMO` `8 -> 64` / `t_vpsize_memo` `1 -> 512`, and added an 8 KB L1 lock-free WCB 64 KB-chunk bitmap (`layout -81.4%`, `fetch_refs -36.7%`, `surface max 87.8 -> 9.6 ms`, `destroy` flushes `0`).
+
 ## Next Up (Prioritized Todo)
 
 - [ ] **Visual Quality & Presentation Roadmap ("More FPS, More Sexy" — Phase 2):**
-  *(1080p/1440p/4K resolution scaling, 16× AF, FidelityFX CAS, GPU `depth_as_color`, and eye/ear pin-hole fix are now DONE and default ON!)*
-  1. **Player LOD & Shadow/Lighting upgrades (Ghidra):** locate EBOOT LOD distance bias / shadow cascade resolution / crowd lighting parameters in Ghidra to force highest-detail player meshes + crisper shadows and check crowd coloration vs RPCS3/PS4.
-  2. **Frame Generation (DLSS FrameGen / FSR 3 / Lossless Scaling compatible pacing):** expose clean Vulkan present pacing + motion-vector / optical-flow hook (or NVIDIA Streamline / FSR3 swapchain path once native frames stabilize at 45–60 fps).
-  3. **Promote `exp/item4-c690` -> `mlb16-windows-linux-stable`** once Windows friend verifies build + gameplay on `exp/item4-c690`.
+  *(1080p/1440p/4K resolution scaling, 16× AF, FidelityFX CAS, GPU `depth_as_color`, full eye/ear pin-hole fix `NO_SUBPIXEL_CULL=2`, and engine/Vulkan/WCB stall overhaul are now DONE and default ON!)*
+  1. **Player Max LOD (`PS3RECOMP_MAX_LOD=1`) & Shadow/Lighting upgrades (Ghidra):** already located `MlbPlayer::Render` (`0x0084B6A0`) LOD distance globals (`0x0114A388 = 8.0m`, `0x0114A38C = 11.0m`, `0x0114A394 = 10.0m`, `0x0114A3A0 = 11.0m`) and `ShadowCamera_DepthBuffer` (`0x004C8F08`); add an ELF-load patch to keep all players at High LOD and test higher shadow map resolution + crowd lighting.
+  2. **Clean 1080p vs 720p bunt-in-play baseline (no background contention):** re-measure `bunt_play.sh` at 1080p vs 720p cleanly (a stray orphaned `MyGameRecomp` PID was burning 292% CPU during the late evening runs; `bunt_play.sh` now checks `pgrep -f` so `ppu main` thread rename can't bypass the duplicate-process guard).
+  3. **Frame Generation (DLSS FrameGen / FSR 3 / Lossless Scaling compatible pacing):** expose clean Vulkan present pacing + motion-vector / optical-flow hook (or NVIDIA Streamline / FSR3 swapchain path once native frames stabilize at 45–60 fps).
+  4. **Promote `exp/item4-c690` -> `mlb16-windows-linux-stable`** once Windows friend verifies build + gameplay on `exp/item4-c690`.
 - [ ] **Item 1 — Half-rate shadows behind a key** *(partner track)*:
   Gate shadow-caster frame skipping (`0x853C6C`) cleanly behind a runtime key, check image quality and frame pacing at full resolution, and measure the 512 reflection target the same way.
 - [ ] **Item 4 — Remaining hot `c690` kernels (`exp/item4-c690`):**

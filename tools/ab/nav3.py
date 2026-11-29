@@ -132,6 +132,7 @@ def skip_cine_step(img, mask, last_x, t0):
     return last_x
 
 HOME = os.environ.get("NAV_HOME") == "1"   # take the home team: the game then waits for our pitch
+AWAY = os.environ.get("NAV_AWAY") == "1"   # take the away team: we bat immediately in the top of the 1st
 FAST = os.environ.get("NAV_FAST") == "1"
 POLL = 1 if FAST else 2
 SETTLE = 2 if FAST else 4
@@ -171,11 +172,15 @@ while time.time() - t0 < 900:
     if k == last: same += 1
     else: same = 0; last = k
     if k and same >= 1:           # seen twice in a row: the screen has settled
-        if k == "team" and HOME and not moved:
-            press(0x0020); path.append("team:right"); moved = True; time.sleep(2 if FAST else 3); last = None; same = 0
+        if k == "team" and (HOME or AWAY) and not moved:
+            if AWAY:
+                press(0x0080); path.append("team:left")
+            else:
+                press(0x0020); path.append("team:right")
+            moved = True; time.sleep(2 if FAST else 3); last = None; same = 0
             continue
         press(SCREENS[k][0]); path.append(k)
-        if (k == "options" and not HOME) or k == "lineup":
+        if (k == "options" and not (HOME or AWAY)) or k == "lineup":
             print("nav3:", " > ".join(path)); sys.exit(0)
         time.sleep(SETTLE); last = None; same = 0
         continue

@@ -16,8 +16,8 @@ committed.
 |---|---|
 | Platforms | Linux (Vulkan) and Windows (Vulkan, clang-cl; see [docs/WINDOWS.md](docs/WINDOWS.md)) |
 | Playable | Boots, menus work, an exhibition game loads and plays |
-| Speed (Ryzen 5 2600X + RTX 3060 Ti) | **1080p + 16× AF + FidelityFX CAS** default (`PS3RECOMP_RES_SCALE=150`, scalable up to 4K): **~34.8 fps** active play / ball-in-play (`p95 37.1 ms`, `p99 48.6 ms`, `>=50ms` hitches cut 51%: `49 -> 24` vs 720p); **~36.4 fps** at 720p (`+30.7%` vs 27.9 fps baseline, `p99 261.9 -> 50.5 ms`); ~45 fps at the pitch meter (`std 0.33 fps`); smooth unimodal 60 fps intro video (`p10..p90 16.5..16.8 ms`). RPCS3 on the same PC: 46-48 at the meter |
-| Known visual issues | a pants texture-filtering bug, a tiled pattern entering a mound visit, a rare black flash *(close-up eye/ear/cap pin-holes fixed by the 2× sub-pixel cull grid `PS3RECOMP_C690_NO_SUBPIXEL_CULL=1`; 1080p DOF alignment fixed by GPU `vk_eng_depth_as_color`)* |
+| Speed (Ryzen 5 2600X + RTX 3060 Ti) | **1080p + 16× AF + FidelityFX CAS** default (`PS3RECOMP_RES_SCALE=150`, scalable up to 4K): **~34.8 fps** active play / ball-in-play (`p95 37.1 ms`, `p99 48.6 ms`, `>=50ms` hitches cut 51%: `49 -> 24` vs 720p); **~36.4 fps** at 720p (`+30.7%` vs 27.9 fps baseline, `p99 261.9 -> 50.5 ms`); ~45 fps at the pitch meter (`std 0.33 fps`); smooth unimodal 60 fps intro video (`p10..p90 16.5..16.8 ms`). Plus new WCB 8 KB L1 chunk bitmap (`layout -81%`, `fetch_refs -37%`), `ENG_MAX_SURFACES`/`VK_ENG_FB_CACHE=1024`, `VK_CUBE_RT_CACHE=256`, `ENG_DEPTH_GPU+SHADOW_CONST=1` (WCB `4.6 MB/f -> 2 KB/f`), and 1×1 non-dump present readback. RPCS3 on the same PC: 46-48 at the meter |
+| Known visual issues | a pants texture-filtering bug, a tiled pattern entering a mound visit, a rare black flash *(umpire/batter/pitcher eye, ear & head pin-holes fully fixed via `PS3RECOMP_C690_NO_SUBPIXEL_CULL=2`; 1080p DOF alignment fixed by GPU `vk_eng_depth_as_color`)* |
 | First play of a scene | can stutter once while its shaders compile; they are cached on disk after that (mid-play pipeline cache saves no longer stall the render thread; set `PS3RECOMP_HITCH_DIAG=50` for zero-overhead-when-smooth per-hitch profiling) |
 
 The day-by-day log is [docs/progress.md](docs/progress.md); where the frame time goes is
@@ -47,7 +47,7 @@ Close the window or press Ctrl-C to quit. If the intro video loops, the disc is 
 | `tools/play_windowed.sh` | Play launcher (Linux) |
 | `tools/ab/game_env.sh` | **Every game setting**, each with why it is on and what it measured. Used by play and all tests |
 | `tools/ab/common.sh` | Paths and which build to run (`MLB16_BUILD`, default `build-soa`) |
-| `tools/ab/` | Automated tests: `measure_fast.sh`, `ab_live.sh` (A/B), `ball_in_play.sh` (`pitch_play.py`), menu driver `nav3.py` |
+| `tools/ab/` | Automated tests: `measure_fast.sh`, `ab_live.sh` (A/B), `ball_in_play.sh` (`pitch_play.py`), `bunt_play.sh` (`bunt_play.py`), menu driver `nav3.py` |
 | `tools/launcher/` | Cross-platform launcher with the same defaults |
 | `tools/replay/`, `tools/hitch_table.py` | Offline frame replay and frame-time analysis |
 | [docs/automated-testing.md](docs/automated-testing.md) | How to measure: pitch meter, quick check, mound visit |

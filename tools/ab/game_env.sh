@@ -27,8 +27,8 @@ export PS3RECOMP_SHADER_CACHE_STABLE_KEY="${PS3RECOMP_SHADER_CACHE_STABLE_KEY:-1
 export VK_DRAW_BATCH=1 VK_FRAME_PIPELINE=1
 export PS3_TITLE=BCUS01089 PS3_VFS_ROOT="$W/vfs" PS3_GAMEDATA_ROOT="$W"
 export PS3RECOMP_C690_STATS="${PS3RECOMP_C690_STATS:-0}"  # diagnostic only; on costs ~2.3 real fps at the meter (2026-11-06), set 1 when needed
-export PS3RECOMP_WALKER_PROF=1
-export PS3RECOMP_VK_PRESENT_STATS=1
+export PS3RECOMP_WALKER_PROF="${PS3RECOMP_WALKER_PROF:-1}"
+export PS3RECOMP_VK_PRESENT_STATS="${PS3RECOMP_VK_PRESENT_STATS:-1}"
 export PS3RECOMP_PUMP_MS=8
 # Thread affinity: default off. PS3RECOMP_PIN=1 pins the walker to cpu 0, ppu
 # main to cpu 1 and the five c690 lanes to the remaining cores; the two-launch
@@ -156,17 +156,22 @@ export PS3RECOMP_ENG_TARGET_BLOOM="${PS3RECOMP_ENG_TARGET_BLOOM:-1}"
 export PS3RECOMP_ENG_TEXMEMO_LOCAL="${PS3RECOMP_ENG_TEXMEMO_LOCAL:-1}"
 export PS3RECOMP_VK_VIEW_MEMO="${PS3RECOMP_VK_VIEW_MEMO:-1}"
 export PS3RECOMP_VK_BATCH_CREATES="${PS3RECOMP_VK_BATCH_CREATES:-1}"
+# Keep clear-only shadow zetas on GPU via shared 1x1 constant depth texture
+# (docs/notes/depth-gpu.md): prevents 8 MB/frame CPU depth readback + 8 MB
+# texture re-upload stalls (wcb 15-44 ms + texup 9-12 ms) on wide stadium /
+# bunt / inning-change cameras (16 fps -> 30+ fps, byte-identical output).
+export PS3RECOMP_ENG_DEPTH_GPU="${PS3RECOMP_ENG_DEPTH_GPU:-1}"
+export PS3RECOMP_ENG_SHADOW_CONST="${PS3RECOMP_ENG_SHADOW_CONST:-1}"
 # 1080p visual overhaul + eye/ear pin-hole fix (2026-11-28):
 #   PS3RECOMP_RES_SCALE=150             1920x1080 internal resolution (200=1440p, 300=4K, 100=720p)
 #   PS3RECOMP_ENG_ANISO=16              16x forced anisotropic filtering on linear samplers
 #   PS3RECOMP_VK_SHARP=65               AMD FidelityFX CAS sharpening (0=off, 1..100)
-#   PS3RECOMP_C690_NO_SUBPIXEL_CULL=1   2x (1440p) half-pixel cull grid in 0xD080: fixes eye/ear/cap
-#                                       pin-holes at 0 extra SIMD instructions while keeping frustum/backface cull
+#   PS3RECOMP_C690_NO_SUBPIXEL_CULL=2   disable 720p sub-pixel reject in 0xD080 while keeping
+#                                       frustum/near-far/backface/zero-area cull intact (fixes
+#                                       umpire, batter, and pitcher eye/ear/head pin-holes completely)
 #   PS3RECOMP_HITCH_DIAG=0              set to e.g. 50 to log per-frame breakdown for every >=50 ms hitch
-# Paired with GPU vk_eng_depth_as_color (always-on in Vulkan): 1080p active play measured
-# 34.76 fps, p95 37.05 ms (-20% vs 720p), p99 48.56 ms, >=50ms hitches 49 -> 24 (-51%).
 export PS3RECOMP_ENG_ANISO="${PS3RECOMP_ENG_ANISO:-16}"
 export PS3RECOMP_RES_SCALE="${PS3RECOMP_RES_SCALE:-150}"
 export PS3RECOMP_VK_SHARP="${PS3RECOMP_VK_SHARP:-65}"
-export PS3RECOMP_C690_NO_SUBPIXEL_CULL="${PS3RECOMP_C690_NO_SUBPIXEL_CULL:-1}"
+export PS3RECOMP_C690_NO_SUBPIXEL_CULL="${PS3RECOMP_C690_NO_SUBPIXEL_CULL:-2}"
 export PS3RECOMP_HITCH_DIAG="${PS3RECOMP_HITCH_DIAG:-0}"

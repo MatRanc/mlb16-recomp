@@ -74,6 +74,8 @@ TOGGLES = [
     ("eng_texmemo_local", True, "Performance", "Local VRAM texture bind memo", "PS3RECOMP_ENG_TEXMEMO_LOCAL", "bool"),
     ("vk_view_memo", True, "Performance", "O(1) Vulkan surface view memo", "PS3RECOMP_VK_VIEW_MEMO", "bool"),
     ("vk_batch_creates", True, "Performance", "Batch Vulkan create/cube copies into draw batch", "PS3RECOMP_VK_BATCH_CREATES", "bool"),
+    ("eng_depth_gpu", True, "Performance", "Keep clear-only shadow zetas on GPU (fixes wide-cam 16fps)", "PS3RECOMP_ENG_DEPTH_GPU", "bool"),
+    ("eng_shadow_const", True, "Performance", "Shared 1x1 constant shadow depth texture", "PS3RECOMP_ENG_SHADOW_CONST", "bool"),
     ("pipe_async", False, "Performance", "Async pipeline skip (OFF: causes dark lighting)", "PS3RECOMP_PIPE_ASYNC", "bool"),
     ("pin", False, "Performance", "Thread affinity pinning (physical core / CCX isolation)", "PS3RECOMP_PIN", "bool"),
     # SPU
@@ -99,7 +101,7 @@ TOGGLES = [
     ("res_scale", "150", "Visual", "Internal resolution % (100=720p, 150=1080p, 200=1440p, 300=4K)", "PS3RECOMP_RES_SCALE", "choice:100,150,200,300"),
     ("eng_aniso", "16", "Visual", "Anisotropic filtering (0 off / 1 guest / 4 / 8 / 16x)", "PS3RECOMP_ENG_ANISO", "choice:0,1,4,8,16"),
     ("vk_sharp", "65", "Visual", "FidelityFX CAS sharpening % (0 off .. 100)", "PS3RECOMP_VK_SHARP", "choice:0,35,50,65,80,100"),
-    ("no_subpix_cull", "1", "Visual", "Face/eye pin-hole fix (0=720p, 1=2x grid, 2=off/4K)", "PS3RECOMP_C690_NO_SUBPIXEL_CULL", "choice:0,1,2"),
+    ("no_subpix_cull", "2", "Visual", "Face/eye pin-hole fix (0=720p, 1=2x grid, 2=full/zero holes)", "PS3RECOMP_C690_NO_SUBPIXEL_CULL", "choice:0,1,2"),
     ("crowd_fix", True, "Visual", "Crowd sub-draw state fix", "PS3RECOMP_CROWD_FIX", "bool"),
     ("swz_rt", True, "Visual", "Swizzled render targets (tiled wipes)", "PS3RECOMP_ENG_SWZ_RT", "bool"),
     ("depth_bias", True, "Visual", "Guest polygon offset (shadow acne)", "PS3RECOMP_VK_DEPTH_BIAS", "bool"),
@@ -107,6 +109,7 @@ TOGGLES = [
     ("dof_patch", True, "Visual", "Depth of field patch", "PS3RECOMP_DOF_PATCH", "bool"),
     # Diagnostics (cost frame time when on)
     ("hitch_diag", "0", "Diagnostics", "Hitch flight recorder ms (0 off / 50 / 100)", "PS3RECOMP_HITCH_DIAG", "choice:0,50,100"),
+    ("frame_dump", False, "Diagnostics", "Dump frame.ppm every 30 frames (8.3 MB/s at 1080p)", None, "bool"),
     ("c690_stats", False, "Diagnostics", "c690 stats (costs ~2 fps)", "PS3RECOMP_C690_STATS", "bool"),
     ("walker_prof", True, "Diagnostics", "Walker profile lines", "PS3RECOMP_WALKER_PROF", "bool"),
     ("present_stats", True, "Diagnostics", "Present stats", "PS3RECOMP_VK_PRESENT_STATS", "bool"),
@@ -177,8 +180,12 @@ def build_env(cfg, out_dir=None):
         out_dir = str(Path(cfg["paths"]["work_dir"]) / "launcher_out")
     env["PS3_VFS_ROOT"] = str(Path(cfg["paths"]["work_dir"]) / "vfs")
     env["PS3_GAMEDATA_ROOT"] = cfg["paths"]["work_dir"]
-    env["PS3RECOMP_VK_DUMP"] = str(Path(out_dir) / "frame.ppm")
-    env["PS3RECOMP_VK_DUMP_EVERY"] = "30"
+    if cfg["toggles"].get("frame_dump", False):
+        env["PS3RECOMP_VK_DUMP"] = str(Path(out_dir) / "frame.ppm")
+        env["PS3RECOMP_VK_DUMP_EVERY"] = "30"
+    else:
+        env.pop("PS3RECOMP_VK_DUMP", None)
+        env.pop("PS3RECOMP_VK_DUMP_EVERY", None)
     env.pop("PAD_FILE", None)
     for key, value in cfg["toggles"].items():
         if key not in TOGGLE_BY_KEY:
