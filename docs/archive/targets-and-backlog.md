@@ -1,5 +1,8 @@
 # Targets and backlog (2026-11-02)
 
+> [!NOTE]
+> **Archived (2026-11-02):** Superseded by [docs/plan.md](../plan.md) and [docs/progress.md](../progress.md). Kept for historical reference.
+
 **The current plan is [`plan.md`](plan.md).** Items below are older backlog. Next: [`critical-path.md`](critical-path.md) (what limits the frame, open conflicts, next measurement). Detailed write-ups are in [`notes/`](notes/).
 
 ## Reference: RPCS3 on the same PC

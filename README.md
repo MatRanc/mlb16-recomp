@@ -1,27 +1,51 @@
-# MLB The Show 16: native PC port (work in progress)
+# MLB The Show 16: native desktop port
 
-*MLB The Show 16* (PS3, BCUS01089, update v01.10) running natively on PC through static recompilation with
+*MLB The Show 16* (PS3, BCUS01089, update v01.10) running natively on Linux, Windows, and macOS (Apple Silicon) through static recompilation with
 [ps3recomp](https://github.com/sp00nznet/ps3recomp). The game's PowerPC and SPU code is translated to C++ ahead of
-time and compiled for your machine, instead of being emulated by RPCS3. The goal is better frame rates in the
-CPU-bound scenes and, later, online play through the
+time and compiled for your machine, instead of being emulated by RPCS3. The goal is native performance, higher resolutions, and eventually online play through the
 [revival server](https://github.com/MatRanc/mlb16-revival-server).
 
 **This repo contains no game code or data.** Everything game-derived (the decrypted EBOOT, the lifted C++, the
-build, shader caches, screenshots) is produced on your own machine from your own copy of the game and never
+build, shader caches) is produced on your own machine from your own copy of the game and never
 committed.
+
+<p align="center">
+  <img src="docs/media/mlb16_macos_m1.png" width="85%" alt="MLB The Show 16 running natively at 1080p on Apple M1 (Metal)" />
+</p>
 
 ## Status (2026-11)
 
-| | |
-|---|---|
-| Platforms | Linux (Vulkan) and Windows (Vulkan, clang-cl; see [docs/WINDOWS.md](docs/WINDOWS.md)) |
-| Playable | Boots, menus work, an exhibition game loads and plays |
-| Speed (Ryzen 5 2600X + RTX 3060 Ti) | **1080p + 16× AF + FidelityFX CAS** default (`PS3RECOMP_RES_SCALE=150`, scalable up to 4K): **~40-43 fps** bunt-in-play / wide-stadium with **no freezes** (was 0.3-4.7 s; `p50 ~24-25 ms`, 6-13 frames `>=40 ms` per minute remain in ball-in-play; `bunt_shm1/2/3_20261128`, see [docs/notes/bunt-stutters.md](docs/notes/bunt-stutters.md)); **~39.6 fps** at 720p same test (`p99 38.5 ms`), so 1080p costs ~1 fps (`+42%` vs the 27.9 fps pre-optimisation baseline); ~45 fps at the pitch meter (`std 0.33 fps`); smooth unimodal 60 fps intro video (`p10..p90 16.5..16.8 ms`). Plus new WCB 8 KB L1 chunk bitmap (`layout -81%`, `fetch_refs -37%`), `ENG_MAX_SURFACES`/`VK_ENG_FB_CACHE=1024`, `VK_CUBE_RT_CACHE=256`, `ENG_DEPTH_GPU+SHADOW_CONST=1` (WCB `4.6 MB/f -> 2 KB/f`), and 1×1 non-dump present readback. RPCS3 on the same PC: 46-48 at the meter |
-| Known visual issues | distant thin lines (stands, top of the outfield wall) flicker without DOF blur (aliasing; AA planned), sleeve skin poke-through in some close-ups, a pants texture-filtering bug, a tiled pattern entering a mound visit, a rare black flash *(umpire/batter/pitcher eye, ear & head pin-holes fully fixed via `PS3RECOMP_C690_NO_SUBPIXEL_CULL=2`; 1080p DOF alignment fixed by GPU `vk_eng_depth_as_color`)* |
-| First play of a scene | can stutter once while its shaders compile; the shader cache is preloaded into RAM at boot and the Vulkan pipeline cache is saved on quit, so later sessions start warm (set `PS3RECOMP_HITCH_DIAG=50` for zero-overhead-when-smooth per-hitch profiling) |
+**Playable end-to-end:** boots cleanly, menus work, and full exhibition games load and play across all three desktop platforms.
 
-The day-by-day log is [docs/progress.md](docs/progress.md); where the frame time goes is
-[docs/critical-path.md](docs/critical-path.md); the plan is [docs/plan.md](docs/plan.md).
+- **Platforms:**
+  - **Linux** — Vulkan ([SETUP.md](SETUP.md))
+  - **Windows** — Vulkan + `clang-cl` ([docs/WINDOWS.md](docs/WINDOWS.md))
+  - **macOS (Apple Silicon)** — Metal + ARM64 NEON ([docs/MACOS.md](docs/MACOS.md))
+
+### Performance
+
+| Hardware | Settings | Menus & Intro | In-Game / Stadium | Notes |
+|---|---|---|---|---|
+| **Apple M1 (16 GB, macOS Metal)** | 1080p + 16× AF + FidelityFX CAS (`RES_SCALE=150`) | **60 fps** (`avg 16.67 ms`, `p95 16.67 ms`) | **25–32 fps** (real guest flips, `avg 31–40 ms`) | 100% native ARM64 NEON SPU/SoA/vertex paths (`0` fallbacks), 16 KB `TEX_DIRTY`, async WCB readback, deferred GPU cube RTs, `MTLBinaryArchive` pipeline disk cache |
+| **Ryzen 5 2600X + RTX 3060 Ti (Linux Vulkan)** | 1080p + 16× AF + FidelityFX CAS (`RES_SCALE=150`, up to 4K) | **60 fps** (`p10–p90 16.5–16.8 ms`) | **40–45 fps** (bunt/wide-stadium `~40–43 fps`, pitch meter `~45 fps`, `p50 ~24–25 ms`) | Zero freezes (was 0.3–4.7 s; see [docs/notes/bunt-stutters.md](docs/notes/bunt-stutters.md)); 1080p costs ~1 fps vs 720p (`+42%` over baseline). RPCS3 on same PC: 46–48 fps at meter |
+
+### Known Visual Issues
+
+- Distant thin lines (stands, top of the outfield wall) alias/shimmer without DOF blur (AA planned; Metal supports `PS3_AA=fxaa`).
+- Sleeve skin poke-through in some close-ups, and a pants texture-filtering bug.
+- Tiled pattern entering a mound visit, and a rare black flash.
+- *(Fixed: eye/ear/head pin-holes via `PS3RECOMP_C690_NO_SUBPIXEL_CULL=2`; 1080p DOF alignment via GPU `depth_as_color`.)*
+
+### Roadmap / TODO
+
+- **>60 fps unlock:** Investigate unlocking the frame rate above 60 fps (for high-refresh displays and headroom on Apple Silicon / desktop GPUs) while verifying that ball physics and pitch/swing timing stay intact.
+- **Visual polish:** Anti-aliasing for distant thin lines, sleeve/pants shader fixes, and mound-visit tiled transition.
+- **Online play:** Integration with [mlb16-revival-server](https://github.com/MatRanc/mlb16-revival-server).
+
+> [!NOTE]
+> **First-time boot & shader compilation:** After the *Sony Computer Entertainment* logo, the screen will remain **black for a few minutes** while the game performs its initial ~10 GB PS3 HDD install and translates first-run shaders before reaching the main menus. Entering gameplay and new stadiums for the first time will also pause or run slowly until their shaders compile. Shader and pipeline caches (`shader_cache` / `msl_cache`) are saved on disk so later sessions start warm. Set `PS3RECOMP_HITCH_DIAG=50` for zero-overhead-when-smooth per-hitch profiling.
+
+The day-by-day log is [docs/progress.md](docs/progress.md); the current plan is [docs/plan.md](docs/plan.md); older profiling snapshots live in [docs/archive/](docs/archive/).
 
 ## Play
 

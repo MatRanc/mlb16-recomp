@@ -142,6 +142,9 @@ need an AVX2 CPU.
 
 ## 8. Play
 
+> [!NOTE]
+> **First-time boot:** After the *Sony Computer Entertainment* logo, the screen will stay black for a few minutes while the game performs its initial ~10 GB data install (`vfs/game/BCUS01089_R`) and compiles first-run shaders before reaching the main menus. Entering gameplay and new scenes for the first time will also pause or run slowly until their shaders are cached on disk. Subsequent launches are much faster.
+
 With the default siblings layout, nothing else is needed:
 
 ```sh

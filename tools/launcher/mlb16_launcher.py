@@ -1,9 +1,10 @@
 #!/usr/bin/env python3
-"""MLB 16 launcher: toggles, paths, and shareable config. Windows and Linux.
+"""MLB 16 launcher: Simple & Dev modes, paths, and shareable config (macOS, Windows, Linux).
 
 Stdlib only (Python 3.9+, tkinter). Starts the recomp executable with the
-environment that tools/play_windowed.sh sets, so a run from here matches the
-measured setup. It does not mount discs, decrypt, or touch game data.
+environment that tools/play_windowed.sh / tools/play_macos.sh set, so a run
+from here matches the measured setup. It does not mount discs, decrypt, or
+touch game data.
 
     python mlb16_launcher.py                 GUI
     python mlb16_launcher.py --print-config  print the current config as JSON
@@ -25,6 +26,7 @@ from pathlib import Path
 
 FORMAT = "mlb16-launcher-1"
 IS_WINDOWS = platform.system() == "Windows"
+IS_MACOS = platform.system() == "Darwin"
 
 # ---- paths -------------------------------------------------------------------
 # Relative to this file: tools/launcher/ -> mlb16-recomp -> the work folder.
@@ -36,7 +38,7 @@ DEFAULT_PATHS = {
     # decrypted EBOOT made from YOUR copy of the game (never shipped)
     "eboot": str(REPO.parent / "EBOOT.elf"),
     # build directory inside work_dir that contains the executable
-    "build_dir": "build-soa",
+    "build_dir": "build-macos" if IS_MACOS else "build-soa",
     # executable name without extension; ".exe" is added on Windows
     "exe_name": "MyGameRecomp",
 }
@@ -46,7 +48,8 @@ DEFAULT_PATHS = {
 # choice -> the value as given. Defaults match tools/play_windowed.sh.
 TOGGLES = [
     # Window and presentation
-    ("present_mode", "fifo", "Window", "Present mode (fifo / mailbox)", "PS3RECOMP_VK_PRESENT_MODE", "choice:fifo,mailbox"),
+    ("vsync", True, "Window", "VSync (recommended on macOS / Wayland)", None, "bool"),
+    ("present_mode", "fifo", "Window", "Vulkan present mode (fifo / mailbox)", "PS3RECOMP_VK_PRESENT_MODE", "choice:fifo,mailbox"),
     ("present_new_only", True, "Window", "Present only new frames", "PS3RECOMP_VK_PRESENT_NEW_ONLY", "bool"),
     ("present_pace", True, "Window", "Even out present cadence (pacer)", "PS3RECOMP_VK_PACE", "bool"),
     ("dummy_black", True, "Window", "Black dummy for unbound textures", "VK_DUMMY_BLACK", "bool"),
@@ -213,6 +216,12 @@ def build_env(cfg, out_dir=None):
     else:
         env["MANGOHUD"] = "0"
         env["PS3RECOMP_HUD"] = "0"
+    # VSync: Metal uses PS3RECOMP_METAL_VSYNC; Vulkan uses fifo (vsync on) vs mailbox (off).
+    vsync = bool(cfg["toggles"].get("vsync", True))
+    if IS_MACOS:
+        env["PS3RECOMP_METAL_VSYNC"] = "1" if vsync else "0"
+    else:
+        env["PS3RECOMP_VK_PRESENT_MODE"] = "fifo" if vsync else "mailbox"
     # WCB: 0 means off (variable unset), 2 or 3 turn on readback plus stats.
     wcb = str(cfg["toggles"].get("wcb", "2"))
     if wcb in ("2", "3"):
@@ -221,6 +230,18 @@ def build_env(cfg, out_dir=None):
     else:
         env.pop("PS3RECOMP_RSX_WCB", None)
         env.pop("PS3RECOMP_RSX_WCB_STATS", None)
+    if IS_MACOS:
+        env.pop("SDL_VIDEODRIVER", None)
+        msl_cache = Path(cfg["paths"]["work_dir"]) / "msl_cache"
+        msl_cache.mkdir(parents=True, exist_ok=True)
+        env.setdefault("PS3RECOMP_MSL_CACHE", str(msl_cache))
+        env["PS3_ANISO"] = str(cfg["toggles"].get("eng_aniso", "16"))
+        sharp_pct = int(cfg["toggles"].get("vk_sharp", "65") or 0)
+        env["PS3_SHARPEN"] = f"{max(0, min(100, sharp_pct)) / 100.0:.2f}"
+        env["PS3RECOMP_METAL_FPS"] = "1" if cfg["toggles"].get("mangohud", False) else "0"
+        dev_flash = Path.home() / "Library/Application Support/rpcs3/dev_flash"
+        if dev_flash.is_dir():
+            env.setdefault("PS3_DEV_FLASH", str(dev_flash))
     return env
 
 
@@ -330,20 +351,99 @@ def run_gui(cfg):
     from tkinter import filedialog, messagebox, ttk
 
     root = tk.Tk()
-    root.title("MLB 16 launcher")
-    # Open centred on the primary screen. Size first, then position from the screen dimensions.
-    w, h = 780, 600
-    root.update_idletasks()
-    x = max(0, (root.winfo_screenwidth() - w) // 2)
-    y = max(0, (root.winfo_screenheight() - h) // 2)
-    root.geometry(f"{w}x{h}+{x}+{y}")
-    state = {"cfg": cfg}
+    root.title("MLB 16 Launcher")
 
     vars_ = {}
     pvars = {}
+    for key in ("work_dir", "eboot", "build_dir", "exe_name"):
+        pvars[key] = tk.StringVar(value=cfg["paths"][key])
+    for key, _d, _g, _label, _var, kind in TOGGLES:
+        if kind == "bool" or kind.startswith("fixed"):
+            vars_[key] = tk.BooleanVar(value=bool(cfg["toggles"][key]))
+        else:
+            vars_[key] = tk.StringVar(value=str(cfg["toggles"][key]))
 
-    nb = ttk.Notebook(root)
-    nb.pack(fill="both", expand=True, padx=8, pady=8)
+    # Keep Vulkan present_mode synced when VSync is toggled (non-macOS).
+    def on_vsync_change(*_args):
+        if not IS_MACOS and "present_mode" in vars_:
+            vars_["present_mode"].set("fifo" if vars_["vsync"].get() else "mailbox")
+    vars_["vsync"].trace_add("write", on_vsync_change)
+
+    # Header bar with Simple / Dev mode switch
+    hdr = ttk.Frame(root, padding=(12, 10, 12, 4))
+    hdr.pack(fill="x")
+    ttk.Label(hdr, text="MLB The Show 16", font=("", 14, "bold")).pack(side="left")
+    mode_var = tk.StringVar(value="simple")
+    mode_box = ttk.Frame(hdr)
+    mode_box.pack(side="right")
+    ttk.Radiobutton(mode_box, text="Simple", value="simple", variable=mode_var).pack(side="left", padx=4)
+    ttk.Radiobutton(mode_box, text="Dev", value="dev", variable=mode_var).pack(side="left", padx=4)
+
+    body = ttk.Frame(root)
+    body.pack(fill="both", expand=True)
+
+    # ---- Simple Mode frame ---------------------------------------------------
+    simple_frame = ttk.Frame(body, padding=12)
+
+    spaths = ttk.LabelFrame(simple_frame, text="Game Paths", padding=10)
+    spaths.pack(fill="x", pady=(0, 10))
+    for i, (key, label) in enumerate([
+        ("work_dir", "Work folder"),
+        ("eboot", "Decrypted EBOOT"),
+    ]):
+        ttk.Label(spaths, text=label).grid(row=i, column=0, sticky="w", pady=4)
+        ttk.Entry(spaths, textvariable=pvars[key], width=42).grid(row=i, column=1, sticky="ew", padx=6)
+        def browse_s(k=key):
+            p = filedialog.askdirectory() if k == "work_dir" else filedialog.askopenfilename()
+            if p:
+                pvars[k].set(p)
+        ttk.Button(spaths, text="Browse", command=browse_s).grid(row=i, column=2)
+    spaths.columnconfigure(1, weight=1)
+
+    sset = ttk.LabelFrame(simple_frame, text="Graphics & Display", padding=10)
+    sset.pack(fill="x", pady=(0, 10))
+
+    RES_LABELS = {
+        "100": "720p (100%)",
+        "150": "1080p (150%)",
+        "200": "1440p (200%)",
+        "300": "4K (300%)",
+    }
+    RES_INV = {v: k for k, v in RES_LABELS.items()}
+    res_display = tk.StringVar(value=RES_LABELS.get(vars_["res_scale"].get(), "1080p (150%)"))
+    def on_res_display(*_a):
+        code = RES_INV.get(res_display.get())
+        if code and vars_["res_scale"].get() != code:
+            vars_["res_scale"].set(code)
+    def on_res_var(*_a):
+        lbl = RES_LABELS.get(vars_["res_scale"].get())
+        if lbl and res_display.get() != lbl:
+            res_display.set(lbl)
+    res_display.trace_add("write", on_res_display)
+    vars_["res_scale"].trace_add("write", on_res_var)
+
+    ttk.Label(sset, text="Resolution").grid(row=0, column=0, sticky="w", pady=4)
+    ttk.Combobox(sset, textvariable=res_display, values=list(RES_LABELS.values()),
+                 state="readonly", width=16).grid(row=0, column=1, sticky="w", padx=8)
+
+    ttk.Label(sset, text="Sharpening (CAS %)").grid(row=1, column=0, sticky="w", pady=4)
+    ttk.Combobox(sset, textvariable=vars_["vk_sharp"], values=["0", "35", "50", "65", "80", "100"],
+                 state="readonly", width=16).grid(row=1, column=1, sticky="w", padx=8)
+
+    ttk.Label(sset, text="Anisotropic Filtering").grid(row=2, column=0, sticky="w", pady=4)
+    ttk.Combobox(sset, textvariable=vars_["eng_aniso"], values=["0", "1", "4", "8", "16"],
+                 state="readonly", width=16).grid(row=2, column=1, sticky="w", padx=8)
+
+    checks = ttk.Frame(sset)
+    checks.grid(row=3, column=0, columnspan=2, sticky="w", pady=(8, 2))
+    ttk.Checkbutton(checks, text="VSync", variable=vars_["vsync"]).pack(side="left", padx=(0, 14))
+    ttk.Checkbutton(checks, text="Fullscreen", variable=vars_["fullscreen"]).pack(side="left", padx=(0, 14))
+    ttk.Checkbutton(checks, text="FPS / Frametime HUD", variable=vars_["mangohud"]).pack(side="left")
+
+    # ---- Dev Mode frame (full tabbed notebook) -------------------------------
+    dev_frame = ttk.Frame(body)
+    nb = ttk.Notebook(dev_frame)
+    nb.pack(fill="both", expand=True, padx=8, pady=4)
 
     # Paths tab
     ptab = ttk.Frame(nb, padding=10)
@@ -355,15 +455,10 @@ def run_gui(cfg):
         ("exe_name", "Executable name"),
     ]):
         ttk.Label(ptab, text=label).grid(row=i, column=0, sticky="w", pady=4)
-        v = tk.StringVar(value=cfg["paths"][key])
-        pvars[key] = v
-        ttk.Entry(ptab, textvariable=v, width=60).grid(row=i, column=1, sticky="ew", padx=6)
+        ttk.Entry(ptab, textvariable=pvars[key], width=60).grid(row=i, column=1, sticky="ew", padx=6)
         if key in ("work_dir", "eboot"):
             def browse(k=key):
-                if k == "work_dir":
-                    p = filedialog.askdirectory()
-                else:
-                    p = filedialog.askopenfilename()
+                p = filedialog.askdirectory() if k == "work_dir" else filedialog.askopenfilename()
                 if p:
                     pvars[k].set(p)
             ttk.Button(ptab, text="Browse", command=browse).grid(row=i, column=2)
@@ -382,15 +477,12 @@ def run_gui(cfg):
             if g != group:
                 continue
             if kind == "bool" or kind.startswith("fixed"):
-                v = tk.BooleanVar(value=bool(cfg["toggles"][key]))
-                ttk.Checkbutton(tab, text=label, variable=v).grid(row=row, column=0, sticky="w", pady=2)
+                ttk.Checkbutton(tab, text=label, variable=vars_[key]).grid(row=row, column=0, sticky="w", pady=2)
             else:
                 choices = kind.split(":", 1)[1].split(",")
-                v = tk.StringVar(value=str(cfg["toggles"][key]))
                 ttk.Label(tab, text=label).grid(row=row, column=0, sticky="w", pady=2)
-                ttk.Combobox(tab, textvariable=v, values=choices, state="readonly", width=10).grid(
+                ttk.Combobox(tab, textvariable=vars_[key], values=choices, state="readonly", width=10).grid(
                     row=row, column=1, sticky="w")
-            vars_[key] = v
             row += 1
 
     def collect():
@@ -450,18 +542,57 @@ def run_gui(cfg):
         proc = launch(c, hwnd=root.winfo_id())
         messagebox.showinfo("Started", f"Game started.\nLog: {proc.log_path}")
 
-    bar = ttk.Frame(root, padding=(8, 0, 8, 8))
+    # Bottom action bars (compact in Simple mode, full config tools in Dev mode)
+    bar = ttk.Frame(root, padding=(12, 4, 12, 10))
     bar.pack(fill="x")
+    dev_btns = []
     for text, cmd in [
         ("Copy config", do_copy), ("Paste config", do_paste),
         ("Save...", do_save), ("Load...", do_load),
-        ("Check paths", do_check), ("Launch", do_launch),
     ]:
-        ttk.Button(bar, text=text, command=cmd).pack(side="left", padx=3)
+        b = ttk.Button(bar, text=text, command=cmd)
+        dev_btns.append(b)
+    btn_check = ttk.Button(bar, text="Check paths", command=do_check)
+    btn_launch = ttk.Button(bar, text="Launch", command=do_launch)
 
-    note = ("Windows supports D3D12 (default) and Vulkan (-DPS3RECOMP_RSX_VULKAN=ON). "
-            "The Vulkan toggles (WCB, cube RT, pins, pacer, present mode) apply when running the Vulkan build.")
-    ttk.Label(root, text=note, foreground="#555", wraplength=720).pack(padx=8, pady=(0, 8))
+    note_lbl = ttk.Label(
+        root,
+        text=("macOS uses Metal; Linux uses Vulkan; Windows supports D3D12 and Vulkan. "
+              "Switch to Dev mode for all per-subsystem and profiling toggles."),
+        foreground="#555",
+        wraplength=720,
+    )
+
+    def apply_mode(*_args):
+        simple_frame.pack_forget()
+        dev_frame.pack_forget()
+        note_lbl.pack_forget()
+        for b in dev_btns:
+            b.pack_forget()
+        btn_check.pack_forget()
+        btn_launch.pack_forget()
+
+        if mode_var.get() == "dev":
+            dev_frame.pack(fill="both", expand=True)
+            for b in dev_btns:
+                b.pack(side="left", padx=3)
+            btn_check.pack(side="left", padx=3)
+            btn_launch.pack(side="right", padx=3)
+            note_lbl.pack(padx=12, pady=(0, 8))
+            w, h = 780, 640
+        else:
+            simple_frame.pack(fill="both", expand=True)
+            btn_check.pack(side="left", padx=3)
+            btn_launch.pack(side="right", padx=3)
+            w, h = 540, 390
+
+        root.update_idletasks()
+        x = max(0, (root.winfo_screenwidth() - w) // 2)
+        y = max(0, (root.winfo_screenheight() - h) // 2)
+        root.geometry(f"{w}x{h}+{x}+{y}")
+
+    mode_var.trace_add("write", apply_mode)
+    apply_mode()
     root.mainloop()
 
 

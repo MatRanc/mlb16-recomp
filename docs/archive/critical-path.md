@@ -1,5 +1,8 @@
 # Critical path: what limits the frame (master doc)
 
+> [!NOTE]
+> **Archived (last updated 2026-11-06):** Preserved for historical profiling reference. For current status, bottlenecks, and measurements, see [docs/plan.md](../plan.md) and [docs/progress.md](../progress.md).
+
 This is the single source of truth for **where frame time goes** and **what we work on next**. Every number here
 names its scene, date, build and source. When a new measurement disagrees with a line here, update this doc in the
 same commit and move the old line to "Replaced claims". Detailed write-ups live in [`notes/`](notes/); the running
