@@ -1,0 +1,253 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>WalkOff for MLB 16</title>
+  <link rel="stylesheet" href="styles.css" />
+</head>
+<body>
+  <div class="app">
+    <!-- Top Navigation Bar (true 3-column centered nav) -->
+    <header class="topbar">
+      <div class="brand">
+        <span class="brand-name" id="brandName">WalkOff</span>
+        <span class="brand-for">for MLB 16</span>
+      </div>
+
+      <nav class="nav" role="tablist">
+        <button class="nav-tab active" data-view="play" role="tab">Play</button>
+        <button class="nav-tab" data-view="setup" role="tab">Setup</button>
+        <button class="nav-tab" data-view="settings" role="tab">Settings</button>
+      </nav>
+
+      <div class="topbar-right">
+        <button class="status-pill" id="readinessPill" title="View setup checks">
+          <span class="dot"></span>
+          <span class="pill-text">Checking…</span>
+        </button>
+        <div class="seg" role="group" aria-label="Launcher mode">
+          <button class="seg-btn active" data-mode="simple">Simple</button>
+          <button class="seg-btn" data-mode="dev">Dev</button>
+        </div>
+      </div>
+    </header>
+
+    <!-- Main View Area -->
+    <main class="main">
+      <!-- PLAY VIEW (Full-bleed photographic close-up hero + clean dark left scrim) -->
+      <section class="view active" id="view-play">
+        <div class="play-stage">
+          <div class="play-hero">
+            <div class="play-status" id="playStatus">
+              <span class="dot"></span>
+              <span id="playStatusText">Checking setup…</span>
+            </div>
+
+            <h1 class="hero-title">MLB The<br />Show 16</h1>
+
+            <div class="spec-strip" id="specStrip">
+              <span>1080p</span>
+              <span class="sep">·</span>
+              <span>16× AF</span>
+              <span class="sep">·</span>
+              <span>CAS 65%</span>
+              <span class="sep">·</span>
+              <span>VSync</span>
+            </div>
+
+            <div class="cta-row">
+              <button class="btn-play" id="btnPlay">
+                <svg viewBox="0 0 16 16" fill="currentColor" class="play-ico"><path d="M4 2.5l9 5.5-9 5.5V2.5z"/></svg>
+                <span>Play</span>
+              </button>
+              <button class="btn-outline" id="btnOpenLogs">Open Logs</button>
+              <button class="btn-outline hidden" id="btnViewLog">View game.log</button>
+            </div>
+
+            <div class="play-meta" id="playMeta">
+              <span id="backendLabel">Vulkan · Linux</span>
+              <span class="sep">·</span>
+              <span>BCUS01089</span>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- SETUP VIEW -->
+      <section class="view" id="view-setup">
+        <div class="view-scroll">
+          <div class="view-inner">
+            <div class="view-head">
+              <h1 class="page-title">Setup</h1>
+              <button class="btn-outline small" id="btnRecheck">Re-check</button>
+            </div>
+
+            <div class="setup-steps">
+              <div class="step-row">
+                <div class="step-num">1</div>
+                <div class="step-body">
+                  <div class="step-title">Work folder</div>
+                  <div class="step-desc">Contains <code>vfs/</code>, shader cache, and build outputs.</div>
+                  <div class="path-field">
+                    <input type="text" id="path-work_dir" spellcheck="false" />
+                    <button class="btn-browse" data-browse="work_dir">Browse</button>
+                  </div>
+                </div>
+              </div>
+
+              <div class="step-row">
+                <div class="step-num">2</div>
+                <div class="step-body">
+                  <div class="step-title">Decrypted EBOOT</div>
+                  <div class="step-desc">v01.10 <code>EBOOT.elf</code> decrypted from your own copy.</div>
+                  <div class="path-field">
+                    <input type="text" id="path-eboot" spellcheck="false" />
+                    <button class="btn-browse" data-browse="eboot">Browse</button>
+                  </div>
+                </div>
+              </div>
+
+              <div class="step-row dev-only">
+                <div class="step-num">3</div>
+                <div class="step-body">
+                  <div class="step-title">Build directory &amp; executable</div>
+                  <div class="step-desc">Subfolder inside Work folder and binary name.</div>
+                  <div class="path-pair">
+                    <input type="text" id="path-build_dir" placeholder="build-soa" spellcheck="false" />
+                    <input type="text" id="path-exe_name" placeholder="MyGameRecomp" spellcheck="false" />
+                  </div>
+                </div>
+              </div>
+            </div>
+
+            <h2 class="section-title">Readiness Checks</h2>
+            <div class="checks-list" id="checksList"></div>
+          </div>
+        </div>
+      </section>
+
+      <!-- SETTINGS VIEW -->
+      <section class="view" id="view-settings">
+        <div class="view-scroll">
+          <div class="view-inner">
+            <div class="view-head">
+              <h1 class="page-title">Settings</h1>
+              <div class="settings-actions">
+                <div class="dev-only inline-actions">
+                  <button class="btn-outline small" id="btnCopyCfg">Copy</button>
+                  <button class="btn-outline small" id="btnPasteCfg">Paste</button>
+                  <button class="btn-outline small" id="btnLoadCfg">Load…</button>
+                  <button class="btn-outline small" id="btnSaveCfg">Save…</button>
+                </div>
+                <button class="btn-outline small" id="btnResetDefaults">Reset Defaults</button>
+              </div>
+            </div>
+
+            <!-- SIMPLE SETTINGS -->
+            <div id="settings-simple">
+              <h2 class="section-title">Display &amp; Visuals</h2>
+              <div class="setting-list">
+                <div class="setting-row">
+                  <div class="setting-info">
+                    <div class="setting-name">Resolution</div>
+                    <div class="setting-hint">Internal render scale (1080p recommended).</div>
+                  </div>
+                  <select class="select" id="simple-res_scale">
+                    <option value="100">720p (100%)</option>
+                    <option value="150">1080p (150%)</option>
+                    <option value="200">1440p (200%)</option>
+                    <option value="300">4K (300%)</option>
+                  </select>
+                </div>
+
+                <div class="setting-row">
+                  <div class="setting-info">
+                    <div class="setting-name">Anisotropic Filtering</div>
+                    <div class="setting-hint">Sharpens field turf and angled textures.</div>
+                  </div>
+                  <select class="select" id="simple-eng_aniso"></select>
+                </div>
+
+                <div class="setting-row">
+                  <div class="setting-info">
+                    <div class="setting-name">Sharpening (FidelityFX CAS)</div>
+                    <div class="setting-hint">Contrast-adaptive sharpening on present.</div>
+                  </div>
+                  <select class="select" id="simple-vk_sharp">
+                    <option value="0">Off (0%)</option>
+                    <option value="35">Subtle (35%)</option>
+                    <option value="50">Medium (50%)</option>
+                    <option value="65">Balanced (65%)</option>
+                    <option value="80">Crisp (80%)</option>
+                    <option value="100">Max (100%)</option>
+                  </select>
+                </div>
+
+                <div class="setting-row">
+                  <div class="setting-info">
+                    <div class="setting-name">VSync</div>
+                    <div class="setting-hint">Syncs presentation to your display refresh rate.</div>
+                  </div>
+                  <label class="switch">
+                    <input type="checkbox" id="simple-vsync" />
+                    <span class="slider"></span>
+                  </label>
+                </div>
+
+                <div class="setting-row" id="simple-fullscreen-row">
+                  <div class="setting-info">
+                    <div class="setting-name">Fullscreen</div>
+                    <div class="setting-hint" id="simple-fullscreen-hint">Borderless desktop fullscreen.</div>
+                  </div>
+                  <label class="switch">
+                    <input type="checkbox" id="simple-fullscreen" />
+                    <span class="slider"></span>
+                  </label>
+                </div>
+
+                <div class="setting-row">
+                  <div class="setting-info">
+                    <div class="setting-name">Performance HUD</div>
+                    <div class="setting-hint">Built-in FPS counter, frametime graph, and CSV log.</div>
+                  </div>
+                  <label class="switch">
+                    <input type="checkbox" id="simple-mangohud" />
+                    <span class="slider"></span>
+                  </label>
+                </div>
+              </div>
+              <p class="footer-note">
+                Linux and Windows use Vulkan; macOS (Apple Silicon) uses Metal. Switch to <strong>Dev</strong> mode in the top-right for all 66 engine and profiling toggles.
+              </p>
+            </div>
+
+            <!-- DEV SETTINGS -->
+            <div id="settings-dev" class="hidden">
+              <div class="dev-bar">
+                <div class="search-wrap">
+                  <input type="text" id="devSearch" placeholder="Search 66 toggles or env vars… (Ctrl+F)" spellcheck="false" />
+                  <button class="clear-btn hidden" id="devSearchClear" title="Clear">×</button>
+                </div>
+                <button class="filter-pill" id="btnModFilter">Modified (0)</button>
+              </div>
+
+              <div class="cat-pills" id="catPills"></div>
+              <div class="dev-list" id="devList"></div>
+
+              <p class="footer-note">
+                Linux and Windows use Vulkan; macOS (Apple Silicon) uses Metal. Options marked <code>[Vulkan]</code> are ignored on macOS.
+              </p>
+            </div>
+          </div>
+        </div>
+      </section>
+    </main>
+
+    <!-- Subtle Toast Bar -->
+    <div class="toast hidden" id="toast"></div>
+  </div>
+
+  <script src="app.js"></script>
+</body>
+</html>

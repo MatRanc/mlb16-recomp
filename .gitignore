@@ -23,3 +23,7 @@ __pycache__/
 # ab_live/nav run artifacts are game screenshots
 tools/ab/*_nav.png
 tools/ab/ref/
+
+# v2 Tauri launcher build artifacts
+launcher-v2/src-tauri/target/
+launcher-v2/src-tauri/gen/

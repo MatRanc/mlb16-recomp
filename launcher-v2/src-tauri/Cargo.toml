@@ -1,0 +1,21 @@
+[package]
+name = "mlb16-launcher"
+version = "0.2.0"
+description = "MLB The Show 16 Native Recomp Launcher (v2)"
+edition = "2021"
+
+[build-dependencies]
+tauri-build = { version = "2", features = [] }
+
+[dependencies]
+tauri = { version = "2", features = [] }
+tauri-plugin-dialog = "2"
+serde = { version = "1", features = ["derive"] }
+serde_json = "1"
+chrono = "0.4"
+
+[profile.release]
+lto = true
+codegen-units = 1
+strip = true
+opt-level = "s"
