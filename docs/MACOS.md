@@ -84,15 +84,13 @@ ninja -C ../recomp-work/build-macos -j3 MyGameRecomp
 
 ## 6. Play
 
+Double-click **`Launch MLB 16.command`** in the root of `mlb16-recomp/` to open the GUI launcher *(if downloaded as a ZIP, macOS may require a one-time Right-click -> **Open**; click **Create App** inside the launcher to install `~/Applications/MLB 16 Launcher.app` for Spotlight & Dock with zero Terminal window)*.
+
+Or launch from a terminal:
+
 ```sh
 tools/play_macos.sh          # built-in Metal HUD (top-left FPS + frametime graph)
 tools/play_macos.sh nohud    # no HUD
-```
-
-Or launch with the cross-platform GUI launcher:
-
-```sh
-python3 tools/launcher/mlb16_launcher.py
 ```
 
 > [!NOTE]

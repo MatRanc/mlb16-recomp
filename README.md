@@ -50,8 +50,16 @@ The day-by-day log is [docs/progress.md](docs/progress.md); the current plan is 
 ## Play
 
 Build it first from your own disc: [SETUP.md](SETUP.md) walks through prerequisites, the ISO mount, EBOOT
-decryption, the PPU/SPU lift, the patches and the CMake/Ninja build. Windows players can use the launcher
-(`tools/launcher/`).
+decryption, the PPU/SPU lift, the patches and the CMake/Ninja build.
+
+**One-click GUI launcher (Windows, macOS, Linux)** — double-click from the repo root (no terminal needed):
+- **Windows:** `run_launcher.bat`
+- **macOS:** `Launch MLB 16.command` *(first time on a GitHub ZIP download: Right-click -> Open)*
+- **Linux:** `launch_mlb16.sh`
+
+Once open, click **Create Shortcut** (or **Create App** on macOS) to add **MLB 16 Launcher** to your Desktop / App Menu / Spotlight.
+
+Or launch from a terminal on Linux:
 
 ```sh
 # The ISO mount does not survive a reboot; repeat after restarting.
@@ -72,7 +80,7 @@ Close the window or press Ctrl-C to quit. If the intro video loops, the disc is 
 | `tools/ab/game_env.sh` | **Every game setting**, each with why it is on and what it measured. Used by play and all tests |
 | `tools/ab/common.sh` | Paths and which build to run (`MLB16_BUILD`, default `build-soa`) |
 | `tools/ab/` | Automated tests: `measure_fast.sh`, `ab_live.sh` (A/B), `ball_in_play.sh` (`pitch_play.py`), `bunt_play.sh` (`bunt_play.py`), menu driver `nav3.py` |
-| `tools/launcher/` | Cross-platform launcher with the same defaults |
+| `tools/launcher/` | Cross-platform GUI launcher (Simple & Dev modes) — also clickable via `run_launcher.bat`, `Launch MLB 16.command`, and `launch_mlb16.sh` |
 | `tools/replay/`, `tools/hitch_table.py` | Offline frame replay and frame-time analysis |
 | [docs/automated-testing.md](docs/automated-testing.md) | How to measure: pitch meter, quick check, mound visit |
 | [docs/notes/](docs/notes/) | One note per investigation (what was tried, numbers, verdict) |

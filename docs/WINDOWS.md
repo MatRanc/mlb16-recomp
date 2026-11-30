@@ -231,13 +231,13 @@ copy "%VULKAN_SDK%\Bin\SDL2.dll" ..\recomp-work\build-depth\
 ## 6. Launching the Game
 
 ### Method A: Launcher GUI (Recommended)
-Double-click `run_launcher.bat` inside the root of `mlb16-recomp\`, or run:
+Double-click **`run_launcher.bat`** inside the root of `mlb16-recomp\` (uses `pyw`/`pythonw` so no console window stays open behind the launcher), or run:
 ```cmd
 python tools\launcher\mlb16_launcher.py
 ```
-* **Verify paths**: Click **Check paths** to confirm your EBOOT, VFS junctions, and executable are found.
-* **Launch**: Click **Launch** to start the game!
-* The launcher automatically manages all Vulkan presentation flags, frame pacing, controller initialization, and MangoHud overlay state.
+* **Live Readiness Check**: The top-right status pill automatically verifies your executable, `SDL2.dll`, EBOOT, and VFS/ISO paths. Click it to see details.
+* **Create Shortcut**: Click **Create Shortcut** in the bottom bar to place `MLB 16 Launcher.lnk` on your Desktop.
+* **Launch**: Click **Launch Game** to start! The launcher manages all Vulkan presentation flags, frame pacing, controller initialization, and the built-in performance HUD.
 
 ### Method B: Headless Launch
 To launch directly from a script or terminal without opening the GUI:
