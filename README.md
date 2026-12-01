@@ -90,7 +90,7 @@ The runtime itself (graphics, SPU, system libraries) lives in the ps3recomp fork
 
 | Branch | Role |
 |---|---|
-| `mlb16-windows-linux-stable` | Stable, the default branch: what the play build uses |
+| `mlb16-stable` | Stable, the default branch: what the play build uses |
 | `exp/item4-c690` | Development: new work lands here, then is promoted to stable |
 | `archive/*` tags | Old experiments, kept for reference |
 
