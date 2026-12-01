@@ -1,7 +1,7 @@
 # DLSS 5 neural rendering: single-frame preview (2026-11-30 night / 2026-12-01)
 
 Goal: a more "lifelike" picture for MLB 16 recomp, using NVIDIA's DLSS-NR model as a post-process on finished
-frames. Plan item: `docs/plan.md`, Visual, item 6.
+frames. Plan item: [`docs/plan.md`](../plan.md), Todo: visual.
 
 Status: **the model runs on real game frames offline** (screenshot input, one helper process). Not integrated
 with the renderer, not measured for frame cost, and not verified against the reference (signed) NR build.
@@ -124,7 +124,15 @@ Then:
 4. **Motion:** a short sequence of frames from gameplay, so the optical-flow motion vectors are real.
 5. **Cost:** one measured pitch-meter run with the layer enabled, against the baseline (`measure_fast.sh`), needs
    your approval. Requires `vfs/PS3_GAME` to be symlinked to the mount (see the launcher warning and `SETUP.md`).
-6. **Decision gate (plan item 6c):** integrate into the present path only if the image and the frame cost both pass.
+6. **Decision gate (see Gates below):** integrate into the present path only if the image and the frame cost both pass.
+
+How it works: a Vulkan implicit layer intercepts `vkQueuePresentKHR` and forwards each final frame to the helper,
+which runs the model with synthetic motion vectors from `VK_NV_optical_flow` (no engine motion vectors or jitter).
+
+Gates: preview (done) -> measure cost -> integrate. Integration also needs present-path checks (`vk_queue_present`,
+`PS3RECOMP_VK_PACE`, present thread), fail-open behaviour, and sleeve/face/crowd artefacts. Risks: the model adds
+detail the PS3 assets do not have, the helper is long-lived, and the Linux route is experimental. Stop and report
+before any system install or running the helper as a daemon.
 
 ## Open questions
 - Is the NR DLL we have acceptable to use for personal testing, given it is an unsigned community copy?
