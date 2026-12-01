@@ -99,6 +99,22 @@ the remaining >40 ms frames are heavier frames, not stalls; in ball-in-play the 
   3. **Soft shadows**: PCF on the depth-compare shadow fetches in the FP translator (`PS3RECOMP_SHADOW_SOFT`).
   4. **Max LOD** (`PS3RECOMP_MAX_LOD=1`, item below): visual feature, not a perf trade.
   5. Known issues still open: pants texture filtering, tiled pattern entering a mound visit, rare black flash.
+  6. **Neural rendering ("lifelike" look, DLSS 5 post-process) via DLSS5VKLayer** (`bmitch87/DLSS5VKLayer`, AGPL-3.0,
+      external tool, not vendored). Idea: a Vulkan implicit layer intercepts `vkQueuePresentKHR` and forwards each
+      final frame to a Windows NGX helper (`dlssnr_helper.exe`) under Wine/Proton, which runs NVIDIA's DLSS-NR model
+      (`nvngx_dlssnr.dll`) with synthetic motion vectors from `VK_NV_optical_flow`. No engine motion vectors or jitter
+      needed. Plan, in order, each step gated on the previous one:
+      a. **Single-frame preview (offline):** build the layer and helper in a scratch directory (no system install),
+         run one captured frame through the helper, and compare it with the raw frame. Done offline on screenshots
+         (see `docs/notes/dlss5-neural-rendering.md`): the model runs with DXVK/NVAPI, using an unsigned 310.9.16 DLL.
+      b. **Measure cost:** one `measure_fast.sh` pitch-meter run with `VKLayer_DLSS5=1` against the baseline
+         (currently ~40-45 fps on the RTX 3060 Ti). Decide from fps cost and image quality.
+      c. **Integrate only if (a) and (b) pass:** check present-path compatibility (`vk_queue_present`,
+         `PS3RECOMP_VK_PACE`, present thread), fail-open behaviour, and sleeve/face/crowd artefacts.
+      Risks: the model adds detail the PS3 assets do not have (faces, skin, crowds may change); the helper is a
+      long-lived process; and the Linux route is experimental. Stop and report before any system install or
+      running the helper as a daemon.
+
 - [ ] **Harness:** decision models (yes/no, via opencode) could auto-check harness screenshots for visual regressions
   (eye holes, sleeve poke-through, black/pink frames) if they accept images.
 
