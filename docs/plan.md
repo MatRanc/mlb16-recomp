@@ -106,7 +106,9 @@ the remaining >40 ms frames are heavier frames, not stalls; in ball-in-play the 
       needed. Plan, in order, each step gated on the previous one:
       a. **Single-frame preview (offline):** build the layer and helper in a scratch directory (no system install),
          run one captured frame through the helper, and compare it with the raw frame. Done offline on screenshots
-         (see `docs/notes/dlss5-neural-rendering.md`): the model runs with DXVK/NVAPI, using an unsigned 310.9.16 DLL.
+         (see [the DLSS 5 note](notes/dlss5-neural-rendering.md)): the model runs with DXVK/NVAPI, using an unsigned 310.9.16 DLL.
+         **Next (deferred, not started):** first live in-game test; steps are in the note's
+         [Next steps](notes/dlss5-neural-rendering.md#next-steps).
       b. **Measure cost:** one `measure_fast.sh` pitch-meter run with `VKLayer_DLSS5=1` against the baseline
          (currently ~40-45 fps on the RTX 3060 Ti). Decide from fps cost and image quality.
       c. **Integrate only if (a) and (b) pass:** check present-path compatibility (`vk_queue_present`,

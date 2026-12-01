@@ -108,6 +108,14 @@ Style x intensity sweep (labels are in each tile):
   AGPL-3.0. Nothing from these is in the repo.
 
 ## Next steps
+
+**First: live in-game test (not started; needs your OK, it starts a long-lived helper and a game run)**
+- Check that the `/tmp/opencode` builds still exist and run, or rebuild them somewhere durable.
+- Start the helper, run the game once with `VKLayer_DLSS5=1` on the pitch-meter screen, confirm from the logs that
+  frames go through it, record fps against a baseline (this covers step 5), then stop the helper.
+- Unproven so far: the layer has not processed a live frame, and compatibility with our present path is unknown.
+
+Then:
 1. **Better input:** a native-resolution frame from the renderer's dump (not a window screenshot), HUD off, at
    1920x1080 or higher. Needs a check of the existing dump path in `ps3recomp-play`.
 2. **Choose a style:** style 0 (default) or 1 at intensity 1.0 is the current candidate. Test tone, structure, skin
